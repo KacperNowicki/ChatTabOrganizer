@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 - 2026-11-30
+
+- Window Scale now applies when you let go of the slider, so the window no longer jumps while you click or drag it.
+- The scrollbar in the settings can be dragged, and clicking its track jumps there.
+
 ## 0.3.2 - 2026-11-30
 
 - Fixed the tabs in the settings preview being hidden behind its background.

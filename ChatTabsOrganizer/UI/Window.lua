@@ -480,24 +480,26 @@ local function BuildHeader()
     activeLabel:SetText("Addon Active")
 
     local divider2 = Divider(activeLabel)
-    local dragging = false
+    -- Rescaling the window moves the slider under the cursor, so the new
+    -- scale is applied only once the mouse button is released.
     local function applyScale()
-        UI.ApplyScale(true)
+        local wanted = addon:GetUISettings().scale
+        if window.appliedScale ~= wanted then
+            window.appliedScale = wanted
+            UI.ApplyScale(true)
+        end
     end
     window.scaleSlider = UI.Slider(header, 96, 75, 150, 5, function(value)
         return string.format("%d%%", value)
     end, function(value)
         addon:GetUISettings().scale = value / 100
-        if not dragging then
+        -- Mouse wheel and typing in the box apply right away.
+        if not IsMouseButtonDown("LeftButton") then
             applyScale()
         end
     end)
     window.scaleSlider:SetPoint("RIGHT", divider2, "LEFT", -14, 0)
-    window.scaleSlider.slider:HookScript("OnMouseDown", function() dragging = true end)
-    window.scaleSlider.slider:HookScript("OnMouseUp", function()
-        dragging = false
-        applyScale()
-    end)
+    window.scaleSlider.slider:HookScript("OnMouseUp", applyScale)
     local scaleLabel = UI.Text(header, 12, "regular", 0.55)
     scaleLabel:SetPoint("RIGHT", window.scaleSlider, "LEFT", -8, 0)
     scaleLabel:SetText("Window Scale")
@@ -623,6 +625,7 @@ local function Build()
     BuildBanner(content)
 
     window:SetScript("OnShow", function()
+        window.appliedScale = addon:GetUISettings().scale
         UI.ApplyScale(false)
         UI.PushEscape("ChatTabsOrganizerWindow")
     end)

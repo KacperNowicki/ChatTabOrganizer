@@ -967,26 +967,104 @@ function UI.Scroll(parent)
     scroll:SetScrollChild(child)
     scroll:EnableMouseWheel(true)
 
-    local bar = scroll:CreateTexture(nil, "OVERLAY")
-    bar:SetColorTexture(1, 1, 1, 0.22)
-    bar:SetWidth(3)
+    -- Scrollbar: a track you can click to jump, and a thumb you can drag.
+    -- Both live on the parent so they aren't clipped or scrolled.
+    local track = CreateFrame("Button", nil, parent)
+    track:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+    track:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
+    track:SetWidth(12)
+    track:SetFrameLevel(scroll:GetFrameLevel() + 20)
+    local trackLine = track:CreateTexture(nil, "BACKGROUND")
+    trackLine:SetColorTexture(1, 1, 1, 0.05)
+    trackLine:SetWidth(4)
+    trackLine:SetPoint("TOP", 0, -2)
+    trackLine:SetPoint("BOTTOM", 0, 2)
+
+    local thumb = CreateFrame("Button", nil, track)
+    thumb:SetWidth(12)
+    thumb:SetFrameLevel(track:GetFrameLevel() + 1)
+    local thumbLine = thumb:CreateTexture(nil, "ARTWORK")
+    thumbLine:SetWidth(4)
+    thumbLine:SetPoint("TOP")
+    thumbLine:SetPoint("BOTTOM")
+    thumbLine:SetColorTexture(1, 1, 1, 0.22)
+
+    local thumbHeight = 32
+    local dragging
+
+    local function paintThumb()
+        if dragging then
+            thumbLine:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.9)
+        elseif thumb:IsMouseOver() then
+            thumbLine:SetColorTexture(1, 1, 1, 0.45)
+        else
+            thumbLine:SetColorTexture(1, 1, 1, 0.22)
+        end
+    end
 
     local function update()
         local range = scroll:GetVerticalScrollRange()
         local height = scroll:GetHeight()
         if range <= 0.5 or height <= 0 then
-            bar:Hide()
+            track:Hide()
             return
         end
-        bar:Show()
-        local total = height + range
-        local thumb = math.max(32, height * height / total)
-        local offset = (height - thumb) * (scroll:GetVerticalScroll() / range)
-        bar:SetHeight(thumb)
-        bar:ClearAllPoints()
-        bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -2, -offset)
+        track:Show()
+        thumbHeight = math.max(32, height * height / (height + range))
+        local offset = (height - thumbHeight) * (scroll:GetVerticalScroll() / range)
+        thumb:SetHeight(thumbHeight)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOP", track, "TOP", 0, -offset)
     end
     scroll.UpdateBar = update
+
+    -- Scrolls so the thumb's top sits at y (0 = top of the track).
+    local function scrollToThumb(y)
+        local range = scroll:GetVerticalScrollRange()
+        local travel = scroll:GetHeight() - thumbHeight
+        if travel <= 0 then
+            return
+        end
+        scroll:SetVerticalScroll(addon.Clamp(y / travel * range, 0, range))
+        update()
+    end
+
+    local function cursorY()
+        local _, y = GetCursorPosition()
+        return y / track:GetEffectiveScale()
+    end
+
+    thumb:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" then
+            return
+        end
+        dragging = { startY = cursorY(), startTop = track:GetTop() - self:GetTop() }
+        paintThumb()
+        self:SetScript("OnUpdate", function()
+            if not IsMouseButtonDown("LeftButton") then
+                dragging = nil
+                self:SetScript("OnUpdate", nil)
+                paintThumb()
+                return
+            end
+            scrollToThumb(dragging.startTop + (dragging.startY - cursorY()))
+        end)
+    end)
+    thumb:SetScript("OnMouseUp", function(self)
+        dragging = nil
+        self:SetScript("OnUpdate", nil)
+        paintThumb()
+    end)
+    thumb:SetScript("OnEnter", paintThumb)
+    thumb:SetScript("OnLeave", paintThumb)
+
+    -- Clicking the track centers the thumb on the click.
+    track:SetScript("OnMouseDown", function()
+        scrollToThumb(track:GetTop() - cursorY() - thumbHeight / 2)
+    end)
+    track:SetScript("OnMouseWheel", function(_, delta)
+        scroll:GetScript("OnMouseWheel")(scroll, delta)
+    end)
 
     scroll:SetScript("OnMouseWheel", function(self, delta)
         local range = self:GetVerticalScrollRange()

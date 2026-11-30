@@ -2,7 +2,7 @@
 ## Title: Chat Tabs Organizer
 ## Notes: Sort your chat into tabs, pick what each tab shows, and style every chat window.
 ## Author: Chat Tabs Organizer contributors
-## Version: 0.3.2
+## Version: 0.3.3
 ## IconTexture: Interface\AddOns\ChatTabsOrganizer\Media\Textures\logo
 ## AddonCompartmentFunc: ChatTabsOrganizer_OnCompartmentClick
 ## SavedVariables: ChatTabsOrganizerDB
