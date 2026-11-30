@@ -677,7 +677,13 @@ local function BuildBehaviorPane(pane)
     end)
     combatToggle:SetPoint("RIGHT", -16, 0)
 
-    local bottom = StackRows(content, { whispersRow, combatRow }, 0)
+    local minimapRow = Row(content, "Minimap Button", "Click it to open these settings. Drag it to move it.")
+    local minimapToggle = UI.Toggle(minimapRow, function(value)
+        addon:SetMinimapButtonShown(value)
+    end)
+    minimapToggle:SetPoint("RIGHT", -16, 0)
+
+    local bottom = StackRows(content, { whispersRow, combatRow, minimapRow }, 0)
 
     local actions = UI.Section(content, "Actions")
     actions:SetPoint("TOPLEFT", content, "TOPLEFT", 16, -(bottom + 22))
@@ -729,6 +735,7 @@ local function BuildBehaviorPane(pane)
             and "Each person you whisper with gets their own tab, like Blizzard's default."
             or "Whispers show in every tab that has Whisper turned on.")
         combatToggle:SetValue(profile.hideCombatLog)
+        minimapToggle:SetValue(not addon:GetUISettings().minimap.hidden)
     end
 end
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 - 2026-11-30
+
+- Added a minimap button. Click it to open the settings, drag it to move it around the minimap. Hide it with Minimap Button in Behavior or `/ctabs minimap`.
+
 ## 0.3.0 - 2026-11-30
 
 New settings window:

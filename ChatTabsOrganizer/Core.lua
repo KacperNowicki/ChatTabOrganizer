@@ -443,6 +443,9 @@ local function EnsureStructure()
         db.ui = { scale = 1 }
     end
     db.ui.scale = Clamp(db.ui.scale or 1, 0.75, 1.5)
+    if type(db.ui.minimap) ~= "table" then
+        db.ui.minimap = { angle = 200, hidden = false }
+    end
     for _, profile in pairs(db.profiles) do
         FixProfile(profile)
     end
@@ -1694,6 +1697,7 @@ local function PrintHelp()
     Print(COMMAND .. " - open settings")
     Print(COMMAND .. " apply - update your chat tabs now")
     Print(COMMAND .. " tab <name> on|off - turn a tab on or off")
+    Print(COMMAND .. " minimap - show or hide the minimap button")
     Print(COMMAND .. " reset - reset this character's profile")
 end
 
@@ -1718,6 +1722,10 @@ local function HandleSlashCommand(message)
     elseif command == "reset" then
         addon:ResetProfile()
         Print("profile reset.")
+    elseif command == "minimap" then
+        local shown = db.ui.minimap.hidden
+        addon:SetMinimapButtonShown(shown)
+        Print(shown and "minimap button shown." or "minimap button hidden. Type " .. COMMAND .. " minimap to show it again.")
     else
         local query, state = command:match("^tab%s+(.-)%s+(%a+)$")
         if query and (state == "on" or state == "off") then
@@ -1784,6 +1792,13 @@ function addon:OnAddonLoaded()
         local ok, err = pcall(self.RegisterSettingsEntry, self)
         if not ok then
             Print("couldn't add the settings entry (" .. tostring(err) .. "). Type " .. COMMAND .. " to open settings.")
+        end
+    end
+
+    if self.CreateMinimapButton then
+        local ok, err = pcall(self.CreateMinimapButton, self)
+        if not ok then
+            Print("couldn't add the minimap button (" .. tostring(err) .. ").")
         end
     end
 

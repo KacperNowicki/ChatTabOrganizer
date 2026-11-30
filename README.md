@@ -8,7 +8,7 @@ Chat Tabs Organizer is a World of Warcraft addon for Retail and WoW Forever. It 
 
 ## How it works
 
-Type `/ctabs`, click the addon in the addons menu by the minimap, or open **Options > AddOns > Chat Tabs Organizer**.
+Type `/ctabs`, click the minimap button, pick the addon in the addons menu by the minimap, or open **Options > AddOns > Chat Tabs Organizer**. Drag the minimap button to move it; hide it under Behavior or with `/ctabs minimap`.
 
 The settings window is built around a copy of your chat window:
 
@@ -48,6 +48,7 @@ Window Scale in the header resizes the settings window.
 /ctabs apply          update your chat tabs now
 /ctabs tab trade off  turn a tab on or off by name
 /ctabs reset          reset this character's profile
+/ctabs minimap        show or hide the minimap button
 ```
 
 ## License
