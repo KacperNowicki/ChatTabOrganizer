@@ -1,0 +1,957 @@
+<title>Chat Tabs Organizer 0.3 Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@400;600;700&family=Roboto+Condensed:wght@400;600&family=Marcellus&family=MedievalSharp&family=Metamorphous&family=Nunito:wght@400;600&family=Exo+2:wght@400;600&family=Alegreya:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Dancing+Script:wght@400;600&display=swap">
+<style>
+/* Layout: page chrome with a review bar, then a 1040x700 WoW-style settings window scaled to fit. Single dark look on purpose: it mimics the game. */
+:root {
+  color-scheme: dark;
+  --page: #07080B;
+  --page-glow: #1A1D2B;
+  --hdr-top: #1A1B26;
+  --hdr-bot: #12131A;
+  --panel: #15161E;
+  --input: #0B0C10;
+  --accent: #8A84F2;
+  --accent-hover: #A39EF6;
+  --accent-text: #B7B3FA;
+  --danger: #E5534B;
+  --danger-text: #F28B84;
+  --warning: #E0A84A;
+  --scene-top: #2A3247;
+  --scene-bot: #141822;
+  --w92: rgba(255,255,255,.92);
+  --w70: rgba(255,255,255,.70);
+  --w55: rgba(255,255,255,.55);
+  --w45: rgba(255,255,255,.45);
+  --w41: rgba(255,255,255,.41);
+  --w24: rgba(255,255,255,.24);
+  --w14: rgba(255,255,255,.14);
+  --w12: rgba(255,255,255,.12);
+  --w08: rgba(255,255,255,.08);
+  --w06: rgba(255,255,255,.06);
+  --w04: rgba(255,255,255,.04);
+  --ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --title: "Cinzel", "Trajan Pro", Georgia, serif;
+  --chat-font: "Marcellus", "Palatino Linotype", serif;
+  --chat-size: 14px;
+  --chat-bg: rgba(5,5,5,.35);
+  --chat-bg-solid: rgba(5,5,5,.47);
+}
+html, body { background: var(--page); }
+body {
+  color: var(--w92);
+  font-family: var(--ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+  background: radial-gradient(1200px 600px at 20% -10%, var(--page-glow), transparent 70%), var(--page);
+  min-height: 100%;
+}
+* { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- review bar (outside the mock) ---------- */
+.review { max-width: 1040px; margin: 0 auto 18px; display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: end; justify-content: space-between; }
+.review h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.01em; text-wrap: balance; }
+.review p { margin: 0; color: var(--w55); font-size: 13px; max-width: 64ch; line-height: 1.5; }
+.choice { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--w55); }
+.seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--w06); border: 1px solid var(--w08); }
+.seg button { border: 0; background: transparent; padding: 5px 10px; border-radius: 6px; font-size: 12px; color: var(--w70); }
+.seg button[aria-pressed="true"] { background: var(--w12); color: #fff; }
+.swatchdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.stage { max-width: 1040px; margin: 0 auto; }
+.stage-inner { position: relative; overflow: hidden; }
+.notes { max-width: 1040px; margin: 18px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.note { background: var(--w04); border: 1px solid var(--w06); border-radius: 8px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; color: var(--w70); min-width: 0; }
+.note b { color: var(--w92); font-weight: 600; display: block; margin-bottom: 2px; font-size: 12px; }
+
+/* ---------- the window ---------- */
+.win {
+  position: absolute; left: 0; top: 0; width: 1040px; height: 700px; transform-origin: 0 0;
+  font-family: var(--ui); background: rgba(14,15,20,.97); border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--w08), 0 24px 60px rgba(0,0,0,.6);
+  display: grid; grid-template-rows: 72px auto 1fr 56px; overflow: hidden; user-select: none;
+}
+.hdr { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 20px; background: linear-gradient(var(--hdr-top), var(--hdr-bot)); border-bottom: 1px solid var(--w06); overflow: hidden; }
+.hdr::before { content: ""; position: absolute; left: -80px; top: -100px; width: 520px; height: 200px; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent); pointer-events: none; }
+.logo { width: 36px; height: 36px; flex: none; position: relative; }
+.ttl { position: relative; flex: 1; min-width: 0; }
+.ttl h2 { margin: 0; font: 700 19px var(--title); color: rgba(255,255,255,.95); letter-spacing: .04em; }
+.ttl div { font-size: 12px; color: var(--w55); margin-top: 3px; }
+.hdr-r { position: relative; display: flex; align-items: center; gap: 12px; }
+.lbl12 { font-size: 12px; color: var(--w70); }
+.vdiv { width: 1px; height: 20px; background: var(--w08); margin: 0 4px; }
+.banner { display: flex; align-items: center; gap: 10px; height: 0; overflow: hidden; padding: 0 20px; background: color-mix(in srgb, var(--warning) 14%, transparent); font-size: 12px; color: var(--w92); transition: height .18s ease-out; }
+.banner.show { height: 32px; }
+.banner .grow { flex: 1; }
+.content { display: grid; grid-template-columns: 600px 384px; gap: 16px; padding: 20px; min-height: 0; }
+
+/* left column */
+.chatcol { display: grid; grid-template-rows: 28px 1fr 28px 20px; min-height: 0; }
+.scene { grid-row: 1 / 4; grid-column: 1; border-radius: 6px; overflow: hidden;
+  background: radial-gradient(380px 380px at 85% 10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), radial-gradient(320px 320px at 10% 95%, rgba(63,178,160,.08), transparent 70%), linear-gradient(var(--scene-top), var(--scene-bot)); }
+.strip { grid-row: 1; grid-column: 1; position: relative; display: flex; align-items: flex-end; gap: 2px; z-index: 2; overflow: hidden; }
+.ctab { position: relative; height: 26px; min-width: 44px; max-width: 120px; padding: 0 11px; display: flex; align-items: center; gap: 5px; flex: 0 1 auto;
+  border-radius: 6px 6px 0 0; border: 0; background: transparent; font: 600 12px/1 var(--ui); color: rgba(255,255,255,.62); white-space: nowrap; transition: background .1s, color .1s; }
+.ctab span.t { overflow: hidden; text-overflow: ellipsis; }
+.ctab:hover { background: var(--w06); color: rgba(255,255,255,.88); }
+.ctab.sel { background: var(--chat-bg-solid); color: #fff; }
+.ctab.sel::before { content: ""; position: absolute; left: 6px; right: 6px; top: 0; height: 2px; border-radius: 0 0 2px 2px; background: var(--accent); }
+.ctab.off { color: rgba(255,255,255,.36); }
+.ctab.off::after { content: ""; position: absolute; inset: 0; border: 1px dashed rgba(255,255,255,.18); border-bottom: 0; border-radius: 6px 6px 0 0; pointer-events: none; }
+.ctab.off:hover, .ctab.off.sel { color: rgba(255,255,255,.6); }
+.ctab.off.sel::before { background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 8px); opacity: .7; }
+.ctab.ghost { width: 28px; min-width: 28px; padding: 0; justify-content: center; flex: none; }
+.ctab.ghost::after { content: ""; position: absolute; inset: 0; border: 1px dashed rgba(255,255,255,.14); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.ctab.ghost svg { opacity: .45; }
+.ctab.ghost:hover svg, .ctab.ghost.sel svg { opacity: 1; }
+.ctab.plus { width: 26px; min-width: 26px; padding: 0; justify-content: center; color: rgba(255,255,255,.6); flex: none; }
+.ctab.plus:hover { color: var(--accent); }
+.ctab.dragging { z-index: 5; opacity: .9; box-shadow: 0 6px 16px rgba(0,0,0,.45); transition: none; }
+.insert { position: absolute; bottom: 2px; width: 2px; height: 22px; background: var(--accent); border-radius: 1px; z-index: 6; display: none; }
+.body { grid-row: 2; grid-column: 1; position: relative; z-index: 1; }
+.chatbg { position: absolute; inset: 0; background: var(--chat-bg); }
+.lines { position: absolute; inset: 6px 8px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+  font-family: var(--chat-font); font-size: var(--chat-size); line-height: 1.32; text-shadow: 1px -1px 0 #000, 1px 1px 0 #000; user-select: text; transition: opacity .16s; }
+.lines div { overflow-wrap: anywhere; }
+.lines.flash { opacity: .7; }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 13px; color: rgba(255,255,255,.5); padding: 24px; }
+.offlay { position: absolute; inset: 0; background: rgba(14,15,20,.45); display: grid; place-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid var(--w12); font-size: 12px; color: var(--w92); }
+.badgebar { position: absolute; right: 8px; top: 6px; }
+.editbox { grid-row: 3; grid-column: 1; z-index: 1; display: flex; align-items: center; padding: 0 10px; border-top: 1px solid var(--w08); background: var(--chat-bg-solid); font-size: 12px; color: rgba(255,255,255,.5); border-radius: 0 0 6px 6px; }
+.hint { grid-row: 4; font-size: 11px; color: var(--w45); display: flex; align-items: end; }
+
+/* inspector */
+.insp { background: rgba(21,22,30,.85); border: 1px solid var(--w06); border-radius: 6px; display: grid; grid-template-rows: 36px 1fr; min-height: 0; overflow: hidden; }
+.itabs { position: relative; display: flex; gap: 2px; padding-left: 10px; border-bottom: 1px solid var(--w06); }
+.itab { border: 0; background: none; padding: 0 10px; height: 36px; font: 600 13px var(--ui); color: var(--w55); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itab:hover { color: rgba(255,255,255,.86); }
+.itab.on { color: #fff; }
+.uline { position: absolute; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px; transition: left .18s cubic-bezier(.33,1,.68,1), width .18s cubic-bezier(.33,1,.68,1); }
+.pane { position: relative; min-height: 0; overflow: hidden; display: grid; grid-template-rows: 1fr auto; }
+.scroll { overflow-y: auto; padding: 12px 16px 16px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+.scroll::-webkit-scrollbar { width: 4px; }
+.scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 4px; }
+.pane-in { animation: paneIn .12s ease-out; }
+@keyframes paneIn { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+.sec { display: flex; align-items: center; gap: 8px; margin: 20px 0 10px; font: 600 11px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--w41); }
+.sec:first-child { margin-top: 4px; }
+.sec::after { content: ""; flex: 1; height: 1px; background: var(--w06); }
+.sec .link { order: 2; margin-left: 4px; }
+.link { border: 0; background: none; padding: 0; font: 500 11px var(--ui); color: color-mix(in srgb, var(--accent-text) 85%, transparent); letter-spacing: 0; text-transform: none; }
+.link:hover { color: var(--accent-text); }
+.namerow { display: flex; align-items: center; gap: 12px; }
+.input { height: 28px; background: rgba(11,12,16,.55); border: 1px solid var(--w12); border-radius: 4px; padding: 0 8px; font: 13px var(--ui); color: var(--w92); outline: none; min-width: 0; }
+.input:hover { border-color: rgba(255,255,255,.2); }
+.input:focus { border-color: color-mix(in srgb, var(--accent) 90%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.input::placeholder { color: rgba(255,255,255,.35); }
+.input.big { height: 32px; font-size: 14px; flex: 1; }
+.input.err { border-color: var(--danger); }
+select.input { appearance: none; padding-right: 24px; background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,.6) 50%), linear-gradient(135deg, rgba(255,255,255,.6) 50%, transparent 50%); background-position: calc(100% - 13px) 12px, calc(100% - 9px) 12px; background-size: 4px 4px; background-repeat: no-repeat; }
+select.input option { background: #17181F; }
+.status { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: rgba(255,255,255,.5); min-height: 18px; }
+.badge { height: 18px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; font: 600 10px var(--ui); letter-spacing: .05em; text-transform: uppercase; background: var(--w06); color: rgba(255,255,255,.6); }
+.badge.custom { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-hover); }
+.note12 { font-size: 12px; color: rgba(255,255,255,.55); line-height: 1.5; margin: 6px 0 0; }
+.err-line { font-size: 11px; color: var(--danger-text); margin-top: 4px; }
+.grp { display: grid; grid-template-columns: 84px 1fr; gap: 6px 0; margin-bottom: 8px; align-items: start; }
+.grp > .gl { font-size: 11px; color: var(--w45); padding-top: 5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chip { height: 24px; padding: 0 12px 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; background: var(--w04); border: 1px solid rgba(255,255,255,.10); color: rgba(255,255,255,.70); font: 400 12px var(--ui); white-space: nowrap; max-width: 200px; transition: background .1s, border-color .1s, color .1s; }
+.chip:hover { background: var(--w08); border-color: rgba(255,255,255,.18); color: rgba(255,255,255,.9); }
+.chip .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; opacity: .6; }
+.chip.on { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 70%, transparent); color: #fff; font-weight: 600; }
+.chip.on:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.chip.on .dot { opacity: 1; }
+.chip .num { color: rgba(255,255,255,.45); font-weight: 400; }
+.chip .sfx { font-size: 11px; color: rgba(255,255,255,.45); font-weight: 400; }
+.njrow { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 13px; color: rgba(255,255,255,.8); }
+.njrow .n { flex: 1; }
+.addrow { display: flex; gap: 8px; margin-top: 12px; }
+.addrow .input { flex: 1; }
+.hint11 { font-size: 11px; color: var(--w45); margin-top: 6px; line-height: 1.45; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 16px; margin: 0 -16px; }
+.row:nth-child(odd of .row) { background: rgba(0,0,0,.10); }
+.row:nth-child(even of .row) { background: rgba(0,0,0,.20); }
+.row .rl { flex: 1; min-width: 0; }
+.row .rl .t { font-size: 13px; color: var(--w92); }
+.row .rl .d { font-size: 11px; color: rgba(255,255,255,.5); margin-top: 2px; line-height: 1.4; }
+.row.dis { opacity: .35; pointer-events: none; }
+.chrow .num { width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; font: 600 11px var(--ui); background: var(--w06); color: rgba(255,255,255,.7); flex: none; font-variant-numeric: tabular-nums; }
+.chrow .num.offn { background: transparent; color: rgba(255,255,255,.25); }
+.chrow.off .t { color: rgba(255,255,255,.5); }
+/* toggle */
+.tg { width: 36px; height: 20px; border-radius: 999px; border: 0; padding: 0; position: relative; background: var(--w14); flex: none; transition: background .12s; }
+.tg::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: rgba(255,255,255,.55); transition: left .12s cubic-bezier(.33,1,.68,1), background .12s, width .08s; }
+.tg:hover { background: rgba(255,255,255,.2); }
+.tg[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 85%, transparent); }
+.tg[aria-checked="true"]::after { left: 18px; background: #fff; }
+.tg:active::after { width: 20px; }
+.tg[aria-checked="true"]:active::after { left: 14px; }
+/* slider */
+.sl { display: flex; align-items: center; gap: 10px; }
+.sl input[type=range] { -webkit-appearance: none; appearance: none; width: 140px; height: 20px; background: transparent; }
+.sl input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 80%, transparent) var(--p, 50%), var(--w14) var(--p, 50%)); }
+.sl input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--w14); }
+.sl input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 80%, transparent); }
+.sl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; margin-top: -5px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.sl input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
+.vbox { width: 44px; height: 24px; display: grid; place-items: center; background: rgba(11,12,16,.55); border: 1px solid var(--w12); border-radius: 4px; font: 12px var(--ui); color: rgba(255,255,255,.9); font-variant-numeric: tabular-nums; }
+.swatch { width: 22px; height: 22px; border-radius: 4px; position: relative; border: 1px solid rgba(255,255,255,.25); overflow: hidden; background: repeating-conic-gradient(rgba(255,255,255,.1) 0 25%, transparent 0 50%) 0 0 / 8px 8px; }
+.swatch i { position: absolute; inset: 0; }
+.swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.swatch:hover { border-color: rgba(255,255,255,.5); }
+.ddb { width: 180px; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 4px; background: rgba(27,28,38,.95); border: 1px solid var(--w14); font: 13px var(--ui); color: rgba(255,255,255,.8); text-align: left; }
+.ddb span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ddb:hover { border-color: var(--w24); color: #fff; }
+.ddb.open { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+.ddb svg { transition: transform .12s; opacity: .6; flex: none; }
+.ddb.open svg { transform: rotate(180deg); }
+.ddb.prof { width: 210px; }
+.ddb.prof .k { flex: none; color: var(--w45); font-size: 12px; }
+/* buttons */
+.btn { height: 30px; padding: 0 14px; min-width: 76px; border-radius: 6px; font: 600 13px var(--ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--w14); background: var(--w04); color: rgba(255,255,255,.8); transition: background .1s, border-color .1s, color .1s; }
+.btn:hover { background: var(--w08); border-color: var(--w24); color: #fff; }
+.btn:active { background: var(--w12); }
+.btn.sm { height: 22px; min-width: 56px; padding: 0 10px; font-size: 12px; border-radius: 5px; }
+.btn.h28 { height: 28px; }
+.btn.danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger-text); }
+.btn.danger:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); border-color: color-mix(in srgb, var(--danger) 90%, transparent); }
+.btn.primary { background: color-mix(in srgb, var(--accent) 90%, transparent); border-color: transparent; color: #fff; }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.outline { background: rgba(14,15,20,.9); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); }
+.btn.outline:hover { border-color: color-mix(in srgb, var(--accent) 90%, transparent); color: #fff; }
+.btn[disabled] { opacity: .35; pointer-events: none; }
+.ibtn { width: 28px; height: 28px; border-radius: 6px; border: 0; background: transparent; display: grid; place-items: center; color: rgba(255,255,255,.6); flex: none; }
+.ibtn:hover { background: var(--w08); color: #fff; }
+.ibtn[disabled] { opacity: .3; pointer-events: none; }
+.ibtn.sm { width: 22px; height: 22px; }
+.segw { display: inline-flex; padding: 2px; border-radius: 6px; background: rgba(11,12,16,.55); border: 1px solid var(--w12); }
+.segw button { border: 0; background: transparent; height: 24px; padding: 0 12px; border-radius: 4px; font: 500 12px var(--ui); color: rgba(255,255,255,.65); white-space: nowrap; }
+.segw button:hover { color: #fff; }
+.segw button[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 85%, transparent); color: #fff; }
+.abar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px 0 12px; border-top: 1px solid var(--w06); background: rgba(21,22,30,.98); }
+.abar .grow { flex: 1; }
+/* footer */
+.ftr { display: flex; align-items: center; gap: 16px; padding: 0 20px; border-top: 1px solid var(--w06); }
+.meter { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--w55); font-variant-numeric: tabular-nums; }
+.pips { display: flex; gap: 3px; }
+.pip { width: 6px; height: 12px; border-radius: 2px; background: rgba(255,255,255,.10); }
+.pip.a { background: color-mix(in srgb, var(--accent) 90%, transparent); }
+.pip.o { background: rgba(255,255,255,.55); }
+.meter.full { color: var(--warning); }
+.fstatus { flex: 1; font-size: 12px; color: var(--w70); transition: opacity .4s; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fstatus.err { color: var(--danger-text); }
+/* floating */
+.menu { position: absolute; z-index: 80; min-width: 200px; padding: 4px 0; background: rgba(23,24,31,.98); border: 1px solid var(--w12); border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.55); animation: menuIn .1s ease-out; transform-origin: 0 0; max-height: 360px; overflow-y: auto; }
+@keyframes menuIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.mi { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; padding: 0 12px; border: 0; background: none; text-align: left; font: 13px var(--ui); color: rgba(255,255,255,.85); }
+.mi:hover { background: var(--w08); }
+.mi .grow { flex: 1; }
+.mi.danger { color: var(--danger-text); }
+.mi[disabled] { opacity: .35; pointer-events: none; }
+.mh { padding: 8px 12px 4px; font: 600 10px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--w41); }
+.msep { height: 1px; background: var(--w06); margin: 4px 8px; }
+.tip { position: absolute; z-index: 90; max-width: 260px; padding: 8px 10px; background: rgba(12,13,18,.96); border: 1px solid var(--w12); border-radius: 4px; font-size: 12px; color: rgba(255,255,255,.78); line-height: 1.4; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.overlay { position: absolute; inset: 0; z-index: 70; background: rgba(0,0,0,.55); display: grid; place-items: center; animation: fade .12s; }
+@keyframes fade { from { opacity: 0; } }
+.dlg { width: 380px; padding: 20px; background: var(--panel); border: 1px solid rgba(255,255,255,.10); border-radius: 8px; box-shadow: 0 24px 60px rgba(0,0,0,.6); animation: dlgIn .14s ease-out; }
+.dlg.wide { width: 520px; }
+@keyframes dlgIn { from { opacity: 0; transform: scale(.97); } }
+.dlg h3 { margin: 0 0 8px; font: 600 15px var(--ui); color: rgba(255,255,255,.95); }
+.dlg p { margin: 0 0 20px; font-size: 13px; color: var(--w70); line-height: 1.5; }
+.dlg .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.dlg .btn { min-width: 100px; }
+.plist { border: 1px solid var(--w08); border-radius: 6px; overflow: hidden; }
+.prow { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; min-height: 44px; }
+.prow:nth-child(odd) { background: rgba(0,0,0,.12); }
+.prow:nth-child(even) { background: rgba(0,0,0,.22); }
+.prow .pn { flex: 1; min-width: 0; }
+.prow .pn .t { font-size: 13px; color: var(--w92); display: flex; align-items: center; gap: 8px; }
+.prow .pn .d { font-size: 11px; color: var(--w45); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copyrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--w55); }
+.copyrow select { width: 170px; }
+.renamer { height: 22px; width: 110px; background: var(--input); border: 1px solid var(--accent); border-radius: 4px; color: #fff; font: 600 12px var(--ui); padding: 0 6px; outline: none; }
+.shake { animation: shake .2s; }
+@keyframes shake { 25% { transform: translateX(4px); } 50% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<header class="review">
+  <div>
+    <h1>Chat Tabs Organizer 0.3 settings</h1>
+    <p>Interactive mockup with example data. Click tabs, toggle messages, drag tabs to reorder, double-click to rename, right-click for more. Try the profile picker in the header and the Channels tab. Chat fonts that ship with WoW are shown with close web stand-ins.</p>
+  </div>
+  <div class="choice">Accent
+    <div class="seg" id="accentSeg">
+      <button type="button" data-v="violet" aria-pressed="true"><i class="swatchdot" style="background:#8A84F2"></i>Violet</button>
+      <button type="button" data-v="blue" aria-pressed="false"><i class="swatchdot" style="background:#4B9EFF"></i>Logo blue</button>
+    </div>
+  </div>
+</header>
+
+<div class="stage"><div class="stage-inner" id="stageInner">
+  <div class="win" id="win" role="application" aria-label="Chat Tabs Organizer settings window mockup">
+    <div class="hdr">
+      <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="7" fill="#10151d"/>
+        <path d="M4 10V7.5A2 2 0 0 1 6 5.5h5a2 2 0 0 1 2 2V10Z" fill="#38c968"/>
+        <path d="M13 10V6.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V10Z" fill="#4b9eff"/>
+        <path d="M22 10V7.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V10Z" fill="#ef72b4"/>
+        <rect x="3.5" y="9.5" width="29" height="23" rx="3" fill="#2c2934" stroke="#d9dde1" stroke-width="1.2"/>
+        <rect x="7" y="14" width="6" height="2.4" rx="1.2" fill="#38c968"/><rect x="14.5" y="14" width="14" height="2.4" rx="1.2" fill="#f4f5f6"/>
+        <rect x="7" y="19.5" width="6" height="2.4" rx="1.2" fill="#4b9eff"/><rect x="14.5" y="19.5" width="11" height="2.4" rx="1.2" fill="#f4f5f6"/>
+        <rect x="7" y="25" width="6" height="2.4" rx="1.2" fill="#ef72b4"/><rect x="14.5" y="25" width="13" height="2.4" rx="1.2" fill="#f4f5f6"/>
+      </svg>
+      <div class="ttl"><h2>Chat Tabs Organizer</h2><div>Click a tab to edit it. Changes apply right away.</div></div>
+      <div class="hdr-r">
+        <button class="ddb prof" id="profDd" aria-haspopup="menu"><span class="k">Profile</span><span id="profName"></span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="vdiv"></span>
+        <span class="lbl12">Addon Active</span>
+        <button class="tg" id="activeTg" role="switch" aria-checked="true" aria-label="Addon Active"></button>
+        <span class="vdiv"></span>
+        <button class="ibtn" id="xBtn" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
+    <div class="banner" id="banner"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1.5l6 11H1z" fill="none" stroke="#E0A84A" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 5.5v3.2M7 10.6v.2" stroke="#E0A84A" stroke-width="1.4" stroke-linecap="round"/></svg><span class="grow">Chat Tabs Organizer is off. Your chat windows are left alone.</span><button class="btn sm" id="bannerOn">Turn On</button></div>
+    <div class="content">
+      <div class="chatcol">
+        <div class="scene"></div>
+        <div class="strip" id="strip"></div>
+        <div class="body" id="body"><div class="chatbg"></div><div class="lines" id="lines"></div></div>
+        <div class="editbox"><span style="color:#fff;opacity:.5">Say:</span></div>
+        <div class="hint">Drag tabs to reorder. Double-click to rename. Right-click for more.</div>
+      </div>
+      <div class="insp">
+        <div class="itabs" id="itabs"></div>
+        <div class="pane" id="pane"></div>
+      </div>
+    </div>
+    <div class="ftr">
+      <button class="btn" style="width:112px" id="reloadBtn">Reload UI</button>
+      <div class="meter" id="meter"></div>
+      <div class="fstatus" id="fstatus"></div>
+      <button class="btn outline" style="width:112px" id="closeBtn">Close</button>
+    </div>
+  </div>
+</div></div>
+
+<section class="notes" aria-label="What changed and what's open">
+  <div class="note"><b>Every tab is managed</b>The main tab picks its messages like any other tab. Tabs you made before installing are taken over as custom tabs ("Raid Team" here).</div>
+  <div class="note"><b>Profiles</b>Each character uses a profile. Open the Profile menu in the header, then Manage Profiles to create, rename, delete and copy them.</div>
+  <div class="note"><b>Channels</b>The Channels tab lists every channel with an on/off switch. On joins it, off leaves it. Tabs can only pick channels that are on.</div>
+  <div class="note"><b>Still open</b>Accent color (switch above). New tabs start on here; they could start off instead.</div>
+</section>
+
+<script>
+(() => {
+  // ---------- static data ----------
+  const CLS = { mage:'#3FC7EB', warrior:'#C69B6D', priest:'#FFFFFF', rogue:'#FFF468', druid:'#FF7C0A', hunter:'#AAD372', paladin:'#F48CBA', shaman:'#0070DD' };
+  const WHO = { Brightmane:'paladin', Mossjaw:'warrior', Velyndra:'priest', Kelzar:'mage', Tinkbolt:'rogue', Gorvash:'shaman', Sam:null, Lyrienne:'druid', Quillfeather:'hunter' };
+  const TYPES = [
+    { k:'say', g:'Nearby', l:'Say', c:'#FFFFFF' }, { k:'yell', g:'Nearby', l:'Yell', c:'#FF4040' }, { k:'emote', g:'Nearby', l:'Emote', c:'#FF8040' },
+    { k:'guild', g:'Guild', l:'Guild Chat', c:'#40FF40' }, { k:'officer', g:'Guild', l:'Officer Chat', c:'#40C040' }, { k:'guildAnn', g:'Guild', l:'Guild Announce', c:'#40FF40' },
+    { k:'party', g:'Group', l:'Party', c:'#AAAAFF' }, { k:'raid', g:'Group', l:'Raid', c:'#FF7F00' }, { k:'raidWarn', g:'Group', l:'Raid Warning', c:'#FF4800' }, { k:'instance', g:'Group', l:'Instance', c:'#FF7F00' },
+    { k:'whisper', g:'Whispers', l:'Whisper', c:'#FF80FF' }, { k:'bnet', g:'Whispers', l:'Battle.net Whisper', c:'#00FAF6' },
+    { k:'itemLoot', g:'Loot', l:'Item Loot', c:'#00AA00' }, { k:'money', g:'Loot', l:'Money Loot', c:'#FFFF00' }, { k:'currency', g:'Loot', l:'Currency', c:'#00AA00' }, { k:'tradeskill', g:'Loot', l:'Trade Skills', c:'#FFFFFF' },
+    { k:'achieve', g:'Other', l:'Achievements', c:'#FFFF00' }, { k:'xprep', g:'Other', l:'XP & Reputation', c:'#6F6FFF' }, { k:'npc', g:'Other', l:'NPC Chat', c:'#FFFF9F' }, { k:'system', g:'Other', l:'System Messages', c:'#FFFF00' },
+  ];
+  const TYPE = Object.fromEntries(TYPES.map(t => [t.k, t]));
+  const GROUPS = ['Nearby','Guild','Group','Whispers','Loot','Other'];
+  const CHAN_COLOR = '#FFC0C0', COMM_COLOR = '#FFB080';
+  const FULLNAME = { General:'General - Stormwind City', Trade:'Trade - City', LocalDefense:'LocalDefense - Stormwind City', Services:'Services - City', LookingForGroup:'LookingForGroup' };
+  const COMMUNITY = 'Raid Friends - General';
+  const FONTS = [
+    { hdr:'Built into WoW' },
+    { k:'default', l:'Friz Quadrata (Default)', css:'"Marcellus", "Palatino Linotype", serif' },
+    { k:'arialn', l:'Arial Narrow', css:'"Arial Narrow", "Roboto Condensed", sans-serif' },
+    { k:'morpheus', l:'Morpheus', css:'"MedievalSharp", fantasy' },
+    { k:'skurri', l:'Skurri', css:'"Metamorphous", fantasy' },
+    { hdr:'Bundled' },
+    { k:'inter', l:'Inter', css:'"Inter", sans-serif' },
+    { k:'nunito', l:'Nunito', css:'"Nunito", sans-serif' },
+    { k:'exo2', l:'Exo 2', css:'"Exo 2", sans-serif' },
+    { k:'alegreya', l:'Alegreya', css:'"Alegreya", serif' },
+    { k:'cinzel', l:'Cinzel', css:'"Cinzel", serif' },
+    { k:'jetbrains', l:'JetBrains Mono', css:'"JetBrains Mono", monospace' },
+    { k:'dancing', l:'Dancing Script', css:'"Dancing Script", cursive' },
+  ];
+  const FONT = Object.fromEntries(FONTS.filter(f => f.k).map(f => [f.k, f]));
+
+  const nm = n => { const c = WHO[n]; return `[<span style="color:${c ? CLS[c] : 'inherit'}">${n}</span>]`; };
+  const item = (n, c = '#FFFFFF') => `<span style="color:${c}">[${n}]</span>`;
+  const chanNum = name => { const on = P().channels.filter(c => c.on); const i = on.findIndex(c => c.name === name); return i < 0 ? null : i + 1; };
+  const chanPre = name => `[${chanNum(name)}. ${FULLNAME[name] || name}] `;
+  const commNum = () => P().channels.filter(c => c.on).length + 1;
+
+  const SCRIPT = [
+    { t:'system', h:() => `Tinkbolt has come online.` },
+    { ch:'Trade', h:() => `${chanPre('Trade')}${nm('Tinkbolt')}: WTS ${item('Linen Cloth')} x200` },
+    { t:'guild', h:() => `[Guild] ${nm('Kelzar')}: key at 9, need a healer` },
+    { t:'say', h:() => `${nm('Brightmane')} says: anyone know where the flight master is` },
+    { combat:true, h:() => `Your Fireball hits Kobold Worker for 1,204 Fire.`, c:'#FFFFFF' },
+    { ch:'Services', h:() => `${chanPre('Services')}${nm('Velyndra')}: crafting max-quality bracers, your mats` },
+    { t:'party', h:() => `[Party] ${nm('Brightmane')}: pulling after drink` },
+    { t:'itemLoot', h:() => `You receive loot: ${item('Copper Ore')}x3.` },
+    { ch:'General', h:() => `${chanPre('General')}${nm('Lyrienne')}: where do I train fishing` },
+    { t:'officer', h:() => `[Officer] ${nm('Kelzar')}: bank tab 3 is full again` },
+    { t:'whisper', h:() => `${nm('Kelzar')} whispers: you still need the ore?` },
+    { t:'xprep', h:() => `Kobold Worker dies, you gain 45 experience.` },
+    { t:'yell', h:() => `${nm('Mossjaw')} yells: Inv to the rare, east side` },
+    { combat:true, h:() => `Kobold Worker's Punch hits you for 38 Physical.`, c:'#FF6060' },
+    { ch:'Trade', h:() => `${chanPre('Trade')}${nm('Quillfeather')}: LF enchanter for ${item('Enchant Weapon - Crusader', '#1EFF00')}` },
+    { t:'raid', h:() => `[Raid] ${nm('Mossjaw')}: soaks on group 2` },
+    { t:'currency', h:() => `You receive currency: <span style="color:#00CCFF">[Honor]</span> x50.` },
+    { comm:true, h:() => `[${commNum()}. ${COMMUNITY}] ${nm('Tinkbolt')}: Thursday 8pm, same as last week` },
+    { t:'emote', h:() => `Velyndra waves at you.` },
+    { t:'guildAnn', h:() => `${nm('Tinkbolt')} has earned the achievement <span style="color:#FFFF00">[Level 20]</span>.` },
+    { t:'instance', h:() => `[Instance] ${nm('Velyndra')}: skip this pack` },
+    { t:'whisper', h:() => `To ${nm('Kelzar')}: yes, 20 more` },
+    { ch:'LocalDefense', h:() => `${chanPre('LocalDefense')}${nm('Gorvash')}: horde at the gates` },
+    { t:'money', h:() => `You loot 2 Gold, 14 Silver, 6 Copper` },
+    { t:'raidWarn', h:() => `[Raid Warning] Mossjaw: STACK` },
+    { ch:'LookingForGroup', h:() => `${chanPre('LookingForGroup')}${nm('Mossjaw')}: LF1M tank, then go` },
+    { t:'bnet', h:() => `${nm('Sam')} whispers: on tonight?` },
+    { t:'achieve', h:() => `${nm('Velyndra')} has earned the achievement <span style="color:#FFFF00">[Explore Elwynn Forest]</span>.` },
+    { t:'tradeskill', h:() => `You create: ${item('Bolt of Linen Cloth')}.` },
+    { t:'npc', h:() => `Marshal McBride says: Hey, citizen! You look like a stout one.` },
+    { t:'xprep', h:() => `Reputation with Stormwind increased by 250.`, c:'#8080FF' },
+    { t:'guild', h:() => `[Guild] ${nm('Lyrienne')}: anyone up for a Molten Core run?` },
+    { combat:true, h:() => `You gain Arcane Intellect.`, c:'#9999FF' },
+    { ch:'Trade', h:() => `${chanPre('Trade')}${nm('Tinkbolt')}: WTB ${item('Small Brown Pouch')}, paying well` },
+    { t:'party', h:() => `[Party Leader] ${nm('Velyndra')}: ready check`, c:'#76C8FF' },
+  ];
+
+  // ---------- profiles ----------
+  const tab = (key, kind, name, on, types, channels, comm) => ({ key, kind, name, on, types:new Set(types), channels:new Set(channels), comm:!!comm });
+  function makeProfile(variant) {
+    const tabs = [
+      tab('main', 'main', 'General', true, ['say','yell','emote','guild','officer','party','raid','raidWarn','instance','whisper','bnet','itemLoot','money','currency','tradeskill','achieve','npc','system'], ['General','LocalDefense'], true),
+      tab('guild', 'default', 'Guild', true, ['guild','officer','guildAnn'], []),
+      tab('party', 'default', 'Party', true, ['party','raid','raidWarn','instance'], []),
+      tab('communities', 'default', 'Communities', true, [], [], true),
+      tab('trade', 'default', 'Trade', true, [], ['Trade','Services']),
+      tab('whispers', 'default', 'Whispers', false, ['whisper','bnet'], []),
+      tab('local', 'default', 'Local', false, [], ['General','LocalDefense','LookingForGroup']),
+      tab('loot', 'default', 'Loot', variant === 'raid', ['itemLoot','money','currency','tradeskill','xprep'], []),
+    ];
+    if (variant === 'kelzar') tabs.push(tab('custom1', 'custom', 'Raid Team', true, ['raid','raidWarn','party'], []));
+    if (variant === 'raid') { tabs[0].types.delete('itemLoot'); tabs[0].types.delete('money'); tabs[0].types.delete('currency'); }
+    return {
+      tabs,
+      channels: [ { name:'General', on:true }, { name:'Trade', on:true }, { name:'LocalDefense', on:true }, { name:'Services', on:true }, { name:'LookingForGroup', on:variant === 'raid' } ],
+      hideCombat: true, whispers: 'tabs', active: true,
+      style: true, bg: { hex:'#050505', a:.35 }, font: variant === 'kelzar' ? 'default' : 'inter', size: 14, nextId: 2,
+    };
+  }
+  function cloneProfile(p) {
+    return { ...p, tabs:p.tabs.map(t => ({ ...t, types:new Set(t.types), channels:new Set(t.channels) })), channels:p.channels.map(c => ({ ...c })), bg:{ ...p.bg } };
+  }
+  const ME = 'Kelzar - Silvermoon';
+  const CHARS = { 'Kelzar - Silvermoon':'Kelzar - Silvermoon', 'Brightmane - Silvermoon':'Default', 'Velyndra - Argent Dawn':'Raiding' };
+  const PROFILES = { 'Default':makeProfile(), 'Kelzar - Silvermoon':makeProfile('kelzar'), 'Raiding':makeProfile('raid') };
+  const S = { sel:'trade', pane:'tab' };
+  const P = () => PROFILES[CHARS[ME]];
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const win = $('win');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const tabByKey = k => P().tabs.find(t => t.key === k);
+  const others = () => P().tabs.filter(t => t.kind !== 'main');
+  const isOn = name => { const c = P().channels.find(x => x.name === name); return !!(c && c.on); };
+  const ICON = {
+    eyeoff: '<svg width="13" height="13" viewBox="0 0 14 14"><path d="M1.5 7S3.8 3 7 3s5.5 4 5.5 4-2.3 4-5.5 4S1.5 7 1.5 7z" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="7" cy="7" r="1.6" fill="currentColor"/><path d="M2 12L12 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    lock: '<svg width="10" height="10" viewBox="0 0 10 10" style="opacity:.5;flex:none"><rect x="1.5" y="4.5" width="7" height="5" rx="1" fill="currentColor"/><path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+    home: '<svg width="11" height="11" viewBox="0 0 12 12" style="opacity:.55;flex:none"><path d="M1.5 6L6 2l4.5 4M3 5v5h6V5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    plus: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    chev: '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    left: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M8.5 3.5L5 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    right: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M5.5 3.5L9 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    x: '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    pen: '<svg width="13" height="13" viewBox="0 0 14 14"><path d="M9.5 2.5l2 2L5 11H3V9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    trash: '<svg width="13" height="13" viewBox="0 0 14 14"><path d="M2.5 4h9M5.5 4V2.5h3V4M4 4l.6 7.5h4.8L10 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    check: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+
+  function shows(t, line) {
+    if (line.combat) return t === 'combat';
+    if (t === 'combat') return false;
+    if (line.t) {
+      if ((line.t === 'whisper' || line.t === 'bnet') && P().whispers === 'person') return false;
+      return t.types.has(line.t);
+    }
+    if (line.ch) return isOn(line.ch) && t.channels.has(line.ch);
+    if (line.comm) return t.comm;
+    return false;
+  }
+  function takenBy(kind, val, exceptKey) {
+    return P().tabs.filter(t => t.key !== exceptKey && t.on && (kind === 't' ? t.types.has(val) : kind === 'c' ? t.channels.has(val) : t.comm)).map(t => t.name);
+  }
+  const sfxFor = list => list.length === 1 ? `in ${list[0]}` : list.length > 1 ? `in ${list.length} tabs` : '';
+
+  let statusTimer;
+  function status(msg, err) {
+    const el = $('fstatus'); el.textContent = msg; el.classList.toggle('err', !!err); el.style.opacity = 1;
+    clearTimeout(statusTimer); if (!err) statusTimer = setTimeout(() => { el.style.opacity = 0; }, 4000);
+  }
+
+  // ---------- render: strip ----------
+  function renderStrip() {
+    const strip = $('strip'); strip.innerHTML = '';
+    const items = [P().tabs[0], P().hideCombat ? { key:'combat', kind:'ghost' } : { key:'combat', kind:'combat', name:'Combat Log' }, ...others()];
+    for (const it of items) {
+      const b = document.createElement('button'); b.className = 'ctab'; b.dataset.key = it.key;
+      if (it.key === S.sel) b.classList.add('sel');
+      if (it.kind === 'ghost') { b.classList.add('ghost'); b.innerHTML = ICON.eyeoff; b.dataset.tip = 'Combat Log (hidden). Click to show it again.'; b.setAttribute('aria-label', 'Combat Log, hidden'); }
+      else {
+        const pre = it.kind === 'main' ? ICON.home : it.kind === 'combat' ? ICON.lock : '';
+        b.innerHTML = pre + `<span class="t">${esc(it.name)}</span>`;
+        if (it.kind === 'main') b.dataset.tip = 'Main tab. Always first and always on.';
+        if (it.kind === 'combat') b.dataset.tip = 'Combat Log. You can hide it, nothing else.';
+        if (it.kind === 'default' || it.kind === 'custom') { b.dataset.drag = '1'; if (!it.on) { b.classList.add('off'); b.dataset.tip = 'Off. Click to edit, right-click to turn on.'; } }
+      }
+      strip.appendChild(b);
+    }
+    const plus = document.createElement('button'); plus.className = 'ctab plus'; plus.innerHTML = ICON.plus; plus.id = 'plusTab'; plus.setAttribute('aria-label', 'New Tab');
+    const full = others().length >= 10; plus.dataset.tip = full ? 'You have 10 tabs, the most allowed.' : 'New Tab'; if (full) plus.style.opacity = .3;
+    strip.appendChild(plus);
+    const ins = document.createElement('div'); ins.className = 'insert'; ins.id = 'insert'; strip.appendChild(ins);
+  }
+
+  // ---------- render: preview ----------
+  function renderPreview(flash) {
+    const lines = $('lines'), body = $('body');
+    body.querySelectorAll('.empty, .offlay, .badgebar').forEach(n => n.remove());
+    const t = S.sel === 'combat' ? 'combat' : tabByKey(S.sel);
+    const vis = SCRIPT.filter(l => shows(t, l));
+    lines.innerHTML = vis.map(l => `<div style="color:${l.c || (l.t ? TYPE[l.t].c : l.comm ? COMM_COLOR : l.ch ? CHAN_COLOR : '#fff')}">${l.h()}</div>`).join('');
+    if (flash) { lines.classList.add('flash'); setTimeout(() => lines.classList.remove('flash'), 160); }
+    if (t !== 'combat') {
+      if (!vis.length) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = '<div>This tab shows nothing yet. Pick messages or channels on the right.</div>'; body.appendChild(e); }
+      if (!t.on) { const o = document.createElement('div'); o.className = 'offlay'; o.innerHTML = '<span class="pill">This tab is off. <button class="btn sm" data-act="turnon">Turn On</button></span>'; body.appendChild(o); }
+    }
+    if (!P().active) { const o = document.createElement('div'); o.className = 'badgebar'; o.innerHTML = '<span class="pill" style="padding:3px 10px">Preview only</span>'; body.appendChild(o); }
+  }
+  function applyLook() {
+    const p = P(), st = document.documentElement.style;
+    st.setProperty('--chat-font', FONT[p.style ? p.font : 'default'].css);
+    st.setProperty('--chat-size', (p.style ? p.size : 14) + 'px');
+    const hex = p.style ? p.bg.hex : '#000000', a = p.style ? p.bg.a : .25;
+    const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+    st.setProperty('--chat-bg', `rgba(${r},${g},${b},${a})`);
+    st.setProperty('--chat-bg-solid', `rgba(${r},${g},${b},${Math.min(.95, a + .12)})`);
+  }
+
+  // ---------- render: inspector ----------
+  const PANES = [['tab', null], ['channels', 'Channels'], ['look', 'Appearance'], ['behavior', 'Behavior']];
+  function renderTabs() {
+    const t = tabByKey(S.sel); const first = S.sel === 'combat' ? 'Combat Log' : t.name;
+    $('itabs').innerHTML = PANES.map(([k, l]) => `<button class="itab${S.pane === k ? ' on' : ''}" data-pane="${k}">${esc(l || first)}</button>`).join('') + '<div class="uline" id="uline"></div>';
+    requestAnimationFrame(placeUnderline);
+  }
+  function placeUnderline() {
+    const on = $('itabs').querySelector('.itab.on'), u = $('uline'); if (!on || !u) return;
+    u.style.left = (on.offsetLeft + 4) + 'px'; u.style.width = (on.offsetWidth - 8) + 'px';
+  }
+  const tg = (id, on, label) => `<button class="tg" id="${id}" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`;
+  function chip(label, on, attrs, o = {}) {
+    return `<button class="chip${on ? ' on' : ''}" ${attrs || ''} aria-pressed="${on}" ${o.tip ? `data-tip="${esc(o.tip)}"` : ''}>${o.dot ? `<i class="dot" style="background:${o.dot}"></i>` : ''}${o.num ? `<span class="num">${o.num}.</span>` : ''}<span>${esc(label)}</span>${o.sfx ? `<span class="sfx">${esc(o.sfx)}</span>` : ''}</button>`;
+  }
+
+  function paneTab() {
+    if (S.sel === 'combat') {
+      return `<div class="namerow" style="height:32px"><div style="font:600 16px var(--ui)">Combat Log</div><span class="badge">Blizzard</span></div>
+        <p class="note12">Blizzard's combat log tab. Hiding it doesn't affect Details, DBM or other addons.</p>
+        <div style="margin-top:14px"><div class="row"><div class="rl"><div class="t">Hide Combat Log</div><div class="d">Turn off to get the tab back.</div></div>${tg('hideCombat', P().hideCombat, 'Hide Combat Log')}</div></div>
+        <p class="note12" style="margin-top:12px">Its XP and reputation lines aren't moved anywhere. To see them, turn on XP &amp; Reputation in any tab, like Loot.</p>`;
+    }
+    const t = tabByKey(S.sel), main = t.kind === 'main', custom = t.kind === 'custom';
+    const groups = GROUPS.map(g => `<div class="grp"><div class="gl">${g}</div><div class="chips">${TYPES.filter(x => x.g === g).map(x => {
+      const o = takenBy('t', x.k, t.key);
+      let tip = o.length ? `Also in ${o.join(', ')}.` : '';
+      if ((x.k === 'whisper' || x.k === 'bnet') && P().whispers === 'person') tip = 'Whispers open a tab per person. Change it in Behavior.';
+      return chip(x.l, t.types.has(x.k), `data-type="${x.k}"`, { dot:x.c, sfx:sfxFor(o), tip });
+    }).join('')}</div></div>`).join('');
+    const onCh = P().channels.filter(c => c.on);
+    const chans = onCh.map(c => { const o = takenBy('c', c.name, t.key); return chip(c.name, t.channels.has(c.name), `data-chan="${esc(c.name)}"`, { dot:CHAN_COLOR, num:chanNum(c.name), sfx:sfxFor(o), tip:o.length ? `Also in ${o.join(', ')}.` : '' }); }).join('');
+    const co = takenBy('m', null, t.key);
+    const comm = chip('All Communities', t.comm, 'data-comm="1"', { dot:COMM_COLOR, sfx:sfxFor(co), tip:'Every community you\'re in, including ones you join later.' });
+    const offRows = [...t.channels].filter(n => !isOn(n)).map(n => `<div class="njrow"><span class="n">${esc(n)}</span><button class="btn sm" data-chanon="${esc(n)}">Turn On</button><button class="ibtn sm" data-unpick="${esc(n)}" aria-label="Remove from this tab" data-tip="Remove from this tab">${ICON.x}</button></div>`).join('');
+    const idx = others().indexOf(t);
+    return `<div class="namerow">
+        <input class="input big" id="nameIn" value="${esc(t.name)}" maxlength="30" placeholder="Tab name" aria-label="Name">
+        ${main ? '' : `<span class="lbl12">Show Tab</span>${tg('showTab', t.on, 'Show Tab')}`}
+      </div>
+      <div class="err-line" id="nameErr"></div>
+      <div class="status"><span class="badge${custom ? ' custom' : ''}">${main ? 'Main Tab' : custom ? 'Custom Tab' : 'Default Tab'}</span><span>${main ? 'Always on' : t.on ? 'On' : 'Off'}</span></div>
+      <div class="sec">Messages <button class="link" data-act="clear">Clear</button></div>
+      ${groups}
+      <div class="sec">Channels <button class="link" data-goto-pane="channels">Turn channels on or off</button></div>
+      <div class="grp"><div class="gl">Channels</div><div class="chips">${chans || '<span class="hint11" style="margin:4px 0 0">No channels are on.</span>'}</div></div>
+      <div class="grp"><div class="gl">Communities</div><div class="chips">${comm}</div></div>
+      ${offRows ? `<div class="grp"><div class="gl">Turned Off</div><div>${offRows}</div></div>` : ''}
+      </div>${main ? '' : `<div class="abar">
+        <button class="ibtn" data-act="left" aria-label="Move Left" data-tip="Move Left" ${idx === 0 ? 'disabled' : ''}>${ICON.left}</button>
+        <button class="ibtn" data-act="right" aria-label="Move Right" data-tip="Move Right" ${idx === others().length - 1 ? 'disabled' : ''}>${ICON.right}</button>
+        <span class="grow"></span>
+        <button class="btn h28" data-act="dup" style="min-width:96px" ${others().length >= 10 ? 'disabled' : ''}>Duplicate</button>
+        <button class="btn danger h28" data-act="delete" style="min-width:104px" ${custom ? '' : 'disabled data-tip="Default tabs can be turned off but not deleted."'}>Delete Tab</button>`}`;
+  }
+
+  function paneChannels() {
+    let n = 0;
+    const rows = P().channels.map(c => {
+      if (c.on) n++;
+      const used = P().tabs.filter(t => t.channels.has(c.name)).map(t => t.name);
+      const custom = !FULLNAME[c.name];
+      return `<div class="row chrow${c.on ? '' : ' off'}"><span class="num${c.on ? '' : ' offn'}">${c.on ? n : '–'}</span><div class="rl"><div class="t">${esc(c.name)}</div><div class="d">${used.length ? 'Shown in ' + esc(used.join(', ')) : 'Not shown in any tab'}</div></div>${custom ? `<button class="ibtn sm" data-delchan="${esc(c.name)}" aria-label="Remove channel" data-tip="Remove from the list">${ICON.x}</button>` : ''}${tg('ch-' + c.name, c.on, c.name)}</div>`;
+    }).join('');
+    return `<p class="note12" style="margin:0 0 10px">On joins the channel, off leaves it. Applies to every character on this profile.</p>
+      ${rows}
+      <div class="addrow"><input class="input" id="chanIn" placeholder="Add a channel" aria-label="Add a channel"><button class="btn h28" data-act="addchan">Add</button></div>
+      <div class="err-line" id="chanErr"></div>
+      <div class="hint11">Numbers follow the order channels are joined, like /join in the game.</div>`;
+  }
+
+  function paneLook() {
+    const p = P(), dis = p.style ? '' : ' dis';
+    return `<p class="note12" style="margin:0 0 10px">Applies to every chat window, whisper windows too.</p>
+      <div class="row"><div class="rl"><div class="t">Style Chat Windows</div><div class="d">Off leaves each chat window's own color and font alone.</div></div>${tg('styleTg', p.style, 'Style Chat Windows')}</div>
+      <div class="row${dis}"><div class="rl"><div class="t">Background Color</div></div><label class="swatch" aria-label="Background Color"><i style="background:${p.bg.hex};opacity:${Math.max(.15, p.bg.a)}"></i><input type="color" id="bgColor" value="${p.bg.hex}"></label></div>
+      <div class="row${dis}"><div class="rl"><div class="t">Background Opacity</div></div><div class="sl"><input type="range" id="bgA" min="0" max="100" value="${Math.round(p.bg.a * 100)}" style="--p:${p.bg.a * 100}%" aria-label="Background Opacity"><span class="vbox" id="bgAv">${Math.round(p.bg.a * 100)}%</span></div></div>
+      <div class="row${dis}"><div class="rl"><div class="t">Font</div></div><button class="ddb" id="fontDd" aria-haspopup="listbox"><span style="font-family:${FONT[p.font].css}">${FONT[p.font].l}</span>${ICON.chev}</button></div>
+      <div class="row${dis}"><div class="rl"><div class="t">Font Size</div></div><div class="sl"><input type="range" id="fsz" min="8" max="24" value="${p.size}" style="--p:${(p.size - 8) / 16 * 100}%" aria-label="Font Size"><span class="vbox" id="fszv">${p.size}</span></div></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="link" data-act="resetLook" style="color:rgba(255,255,255,.6)">Reset Appearance</button></div>`;
+  }
+
+  function paneBehavior() {
+    const p = P(); const opt = (v, l) => `<button role="radio" aria-checked="${p.whispers === v}" data-wm="${v}">${l}</button>`;
+    return `<div class="row" style="flex-wrap:wrap"><div class="rl" style="flex-basis:100%"><div class="t">Whispers</div><div class="d">${p.whispers === 'tabs' ? 'Whispers show in every tab that has Whisper turned on.' : 'Each person you whisper with gets their own tab, like Blizzard\'s default.'}</div></div>
+        <div class="segw" role="radiogroup" aria-label="Whispers">${opt('tabs','In Tabs')}${opt('person','Tab per Person')}</div></div>
+      <div class="row"><div class="rl"><div class="t">Hide Combat Log</div><div class="d">Hides the Combat Log tab. Turn off to get it back.</div></div>${tg('hideCombat', p.hideCombat, 'Hide Combat Log')}</div>
+      <div class="sec" style="margin-top:22px">Actions</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn" style="width:166px" data-act="apply">Apply Now</button><span class="note12" style="margin:0;flex:1;min-width:140px">Only needed after /resetchat or if another addon moved your tabs.</span></div>
+      <div class="sec" style="margin-top:22px">Reset</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" style="width:166px" data-act="restore" data-tip="Puts back the default tabs and deletes custom tabs.">Restore Default Tabs</button><button class="btn danger" style="width:166px" data-act="resetProfile" data-tip="Every setting in this profile goes back to default.">Reset Profile</button></div>`;
+  }
+
+  function renderPane(anim) {
+    const p = $('pane'); const old = p.querySelector('.scroll')?.scrollTop || 0;
+    const html = S.pane === 'tab' ? paneTab() : S.pane === 'channels' ? paneChannels() : S.pane === 'look' ? paneLook() : paneBehavior();
+    p.innerHTML = `<div class="scroll${anim ? ' pane-in' : ''}">${html}</div>`;
+    if (!anim) p.querySelector('.scroll').scrollTop = old;
+  }
+  function renderMeter() {
+    const ours = others().filter(t => t.on).length, total = Math.min(10, 2 + ours);
+    const pips = Array.from({ length:10 }, (_, i) => `<i class="pip ${i < 2 ? 'o' : i < 2 + ours ? 'a' : ''}"></i>`).join('');
+    const m = $('meter'); m.classList.toggle('full', total >= 10);
+    m.innerHTML = `<div class="pips">${pips}</div><span>${total}/10 chat windows</span>`;
+    m.dataset.tip = 'WoW allows 10 chat windows. The main tab and Combat Log always take one each, even when the Combat Log is hidden.';
+  }
+  function renderAll(o = {}) {
+    if (S.sel !== 'combat' && !tabByKey(S.sel)) S.sel = 'main';
+    applyLook(); renderStrip(); renderPreview(o.flash); renderTabs(); renderPane(o.animPane); renderMeter();
+    $('banner').classList.toggle('show', !P().active); $('activeTg').setAttribute('aria-checked', P().active);
+    $('profName').textContent = CHARS[ME];
+  }
+
+  // ---------- menus, tooltip, dialogs ----------
+  let menuEl = null;
+  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; win.querySelectorAll('.ddb.open').forEach(b => b.classList.remove('open')); } }
+  function winPoint(ev) { const r = win.getBoundingClientRect(), s = r.width / 1040; return { x:(ev.clientX - r.left) / s, y:(ev.clientY - r.top) / s }; }
+  function anchorBelow(el) { const wr = win.getBoundingClientRect(), s = wr.width / 1040, r = el.getBoundingClientRect(); return { x:(r.left - wr.left) / s, y:(r.bottom - wr.top) / s + 4, w:r.width / s }; }
+  function openMenu(x, y, items, cls, minW) {
+    closeMenu();
+    const m = document.createElement('div'); m.className = 'menu ' + (cls || ''); if (minW) m.style.minWidth = minW + 'px';
+    m.innerHTML = items.map(it => it === '-' ? '<div class="msep"></div>' : it.hdr ? `<div class="mh">${esc(it.hdr)}</div>` :
+      `<button class="mi${it.danger ? ' danger' : ''}" ${it.disabled ? 'disabled' : ''} data-mi="${esc(it.id)}" ${it.tip ? `data-tip="${esc(it.tip)}"` : ''}>${it.html || esc(it.l)}<span class="grow"></span>${it.checked ? ICON.check : ''}</button>`).join('');
+    win.appendChild(m);
+    m.style.left = Math.min(x, 1040 - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, 700 - m.offsetHeight - 8) + 'px';
+    m.addEventListener('click', e => { const b = e.target.closest('.mi'); if (!b) return; const it = items.find(i => i.id === b.dataset.mi); closeMenu(); it.run(); });
+    menuEl = m;
+  }
+  function tabMenu(key, x, y) {
+    if (key === 'combat') return openMenu(x, y, [{ id:'hc', l:'Hide Combat Log', checked:P().hideCombat, run:toggleCombat }]);
+    const t = tabByKey(key);
+    if (t.kind === 'main') return openMenu(x, y, [{ id:'rn', l:'Rename', run:() => startRename(key) }, { id:'hc', l:'Hide Combat Log', checked:P().hideCombat, run:toggleCombat }]);
+    const i = others().indexOf(t);
+    openMenu(x, y, [
+      { id:'rn', l:'Rename', run:() => startRename(key) },
+      { id:'tg', l:t.on ? 'Turn Off' : 'Turn On', run:() => setOn(t, !t.on) },
+      { id:'ml', l:'Move Left', disabled:i === 0, run:() => move(t, -1) },
+      { id:'mr', l:'Move Right', disabled:i === others().length - 1, run:() => move(t, 1) },
+      '-',
+      { id:'dp', l:'Duplicate', disabled:others().length >= 10, run:() => duplicate(t) },
+      { id:'dl', l:'Delete', danger:true, disabled:t.kind !== 'custom', tip:t.kind !== 'custom' ? 'Default tabs can be turned off but not deleted.' : '', run:() => confirmDelete(t) },
+    ]);
+  }
+
+  let tipEl = null, tipTimer, dragging = null;
+  function hideTip() { clearTimeout(tipTimer); tipEl?.remove(); tipEl = null; }
+  win.addEventListener('pointerover', e => {
+    const t = e.target.closest('[data-tip]'); if (!t || !t.dataset.tip || dragging) return;
+    hideTip();
+    tipTimer = setTimeout(() => {
+      if (!t.isConnected) return;
+      tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.textContent = t.dataset.tip; win.appendChild(tipEl);
+      const wr = win.getBoundingClientRect(), s = wr.width / 1040, r = t.getBoundingClientRect();
+      let x = (r.left - wr.left) / s + r.width / s / 2 - tipEl.offsetWidth / 2, y = (r.top - wr.top) / s - tipEl.offsetHeight - 6;
+      if (y < 4) y = (r.bottom - wr.top) / s + 6;
+      tipEl.style.left = Math.max(6, Math.min(1040 - tipEl.offsetWidth - 6, x)) + 'px'; tipEl.style.top = y + 'px';
+    }, 350);
+  });
+  win.addEventListener('pointerout', e => { if (e.target.closest('[data-tip]')) hideTip(); });
+
+  function overlay(html, wide) {
+    const o = document.createElement('div'); o.className = 'overlay';
+    o.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+    win.appendChild(o);
+    o.addEventListener('pointerdown', e => { if (e.target === o) o.remove(); });
+    o.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('input')) { e.stopPropagation(); o.remove(); } });
+    return o;
+  }
+  function dialog(title, body, action, danger, run) {
+    const o = overlay(`<h3>${esc(title)}</h3><p style="margin:0">${esc(body)}</p><div class="btns"><button class="btn" data-d="no">Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-d="yes">${esc(action)}</button></div>`);
+    o.querySelector('[data-d="yes"]').focus();
+    o.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; o.remove(); if (b.dataset.d === 'yes') run(); });
+  }
+  function ask(title, label, value, action, validate, run) {
+    const o = overlay(`<h3>${esc(title)}</h3><input class="input" style="width:100%;height:32px" id="askIn" value="${esc(value)}" maxlength="40" aria-label="${esc(label)}" placeholder="${esc(label)}"><div class="err-line" id="askErr"></div><div class="btns"><button class="btn" data-d="no">Cancel</button><button class="btn primary" data-d="yes">${esc(action)}</button></div>`);
+    const inp = o.querySelector('#askIn'); inp.focus(); inp.select();
+    const go = () => { const v = inp.value.trim(); const err = validate(v); if (err) { o.querySelector('#askErr').textContent = err; inp.classList.add('err'); return; } o.remove(); run(v); };
+    o.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'yes') go(); else o.remove(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); if (e.key === 'Escape') o.remove(); });
+  }
+
+  // ---------- profiles ----------
+  const profNameErr = (v, except) => !v ? 'Give the profile a name.' : Object.keys(PROFILES).some(n => n !== except && n.toLowerCase() === v.toLowerCase()) ? `You already have a profile called ${v}.` : '';
+  function useProfile(name) { CHARS[ME] = name; S.sel = 'trade'; if (!tabByKey('trade')) S.sel = 'main'; renderAll({ animPane:true, flash:true }); status(`${ME} now uses ${name}.`); }
+  function profileMenu() {
+    const a = anchorBelow($('profDd'));
+    $('profDd').classList.add('open');
+    openMenu(a.x, a.y, [
+      { hdr:'Profiles' },
+      ...Object.keys(PROFILES).map(n => ({ id:'p:' + n, l:n, checked:CHARS[ME] === n, run:() => useProfile(n) })),
+      '-',
+      { id:'new', l:'New Profile', run:newProfile },
+      { id:'manage', l:'Manage Profiles', run:manageProfiles },
+    ], '', a.w);
+  }
+  function newProfile(after) {
+    ask('New Profile', 'Profile name', ME, 'Create', v => profNameErr(v), v => {
+      PROFILES[v] = cloneProfile(P()); CHARS[ME] = v; renderAll({ animPane:true }); status(`Created ${v} from your current settings.`); if (after) after();
+    });
+  }
+  function manageProfiles() {
+    const names = Object.keys(PROFILES);
+    const rows = names.map(n => {
+      const users = Object.keys(CHARS).filter(c => CHARS[c] === n).map(c => c.split(' - ')[0]);
+      const mine = CHARS[ME] === n;
+      return `<div class="prow"><div class="pn"><div class="t">${esc(n)}${mine ? '<span class="badge custom">This Character</span>' : ''}</div><div class="d">${users.length ? 'Used by ' + esc(users.join(', ')) : 'Not used by any character'}</div></div>
+        ${mine ? '' : `<button class="btn sm" data-use="${esc(n)}">Use</button>`}
+        <button class="ibtn sm" data-ren="${esc(n)}" aria-label="Rename ${esc(n)}" data-tip="Rename">${ICON.pen}</button>
+        <button class="ibtn sm" data-del="${esc(n)}" aria-label="Delete ${esc(n)}" data-tip="${names.length === 1 ? 'You need at least one profile.' : 'Delete'}" ${names.length === 1 ? 'disabled' : ''}>${ICON.trash}</button></div>`;
+    }).join('');
+    const opts = sel => names.map(n => `<option ${n === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    const src = names.find(n => n !== CHARS[ME]) || names[0];
+    const o = overlay(`<h3>Profiles</h3>
+      <p style="margin:0 0 12px;font-size:12px">Each character uses one profile. A profile holds your tabs, channels, appearance and behavior.</p>
+      <div class="plist">${rows}</div>
+      <div style="margin-top:10px"><button class="btn h28" data-act="pnew">New Profile</button></div>
+      <div class="sec" style="margin-top:20px">Copy Settings</div>
+      <div class="copyrow">Copy <select class="input" id="cpFrom" aria-label="Copy from">${opts(src)}</select> to <select class="input" id="cpTo" aria-label="Copy to">${opts(CHARS[ME])}</select><button class="btn h28 primary" data-act="pcopy">Copy</button></div>
+      <div class="err-line" id="cpErr"></div>
+      <div class="btns"><button class="btn" data-d="close">Done</button></div>`, true);
+    o.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const reopen = () => { o.remove(); manageProfiles(); };
+      if (b.dataset.d === 'close') return o.remove();
+      if (b.dataset.use) { useProfile(b.dataset.use); return reopen(); }
+      if (b.dataset.ren) { const old = b.dataset.ren; o.remove(); return ask('Rename Profile', 'Profile name', old, 'Rename', v => profNameErr(v, old), v => {
+        PROFILES[v] = PROFILES[old]; if (v !== old) delete PROFILES[old]; for (const c in CHARS) if (CHARS[c] === old) CHARS[c] = v; renderAll(); manageProfiles(); }); }
+      if (b.dataset.del) { const n = b.dataset.del; o.remove(); return dialog('Delete Profile', `Delete ${n}? Characters using it switch to ${n === 'Default' ? Object.keys(PROFILES).find(x => x !== n) : 'Default'}.`, 'Delete', true, () => {
+        const fallback = n === 'Default' ? Object.keys(PROFILES).find(x => x !== n) : 'Default';
+        delete PROFILES[n]; for (const c in CHARS) if (CHARS[c] === n) CHARS[c] = fallback; renderAll({ animPane:true }); manageProfiles(); status(`Deleted ${n}.`); }); }
+      if (b.dataset.act === 'pnew') { o.remove(); return newProfile(manageProfiles); }
+      if (b.dataset.act === 'pcopy') {
+        const from = o.querySelector('#cpFrom').value, to = o.querySelector('#cpTo').value;
+        if (from === to) { o.querySelector('#cpErr').textContent = 'Pick two different profiles.'; return; }
+        o.remove();
+        dialog('Copy Settings', `Copy everything from ${from} to ${to}? This replaces the tabs, channels and appearance in ${to}.`, 'Copy', false, () => { PROFILES[to] = cloneProfile(PROFILES[from]); renderAll({ animPane:true, flash:true }); manageProfiles(); status(`Copied ${from} to ${to}.`); });
+      }
+    });
+  }
+
+  // ---------- actions ----------
+  function toggleCombat() { const p = P(); p.hideCombat = !p.hideCombat; renderAll(); status(p.hideCombat ? 'Combat Log hidden.' : 'Combat Log shown.'); }
+  function setOn(t, on) { t.on = on; renderAll({ flash:true }); status(on ? `${t.name} is on.` : `${t.name} is off. Its settings are kept.`); }
+  function move(t, d) { const list = P().tabs, i = list.indexOf(t), j = i + d; if (j < 1 || j >= list.length) return; list.splice(i, 1); list.splice(j, 0, t); renderAll(); }
+  function uniqueName(base) { let n = base, i = 2; while (P().tabs.some(t => t.name.toLowerCase() === n.toLowerCase()) || n.toLowerCase() === 'combat log') n = base + ' ' + i++; return n; }
+  function duplicate(t) {
+    if (others().length >= 10) return status('You have 10 tabs, the most allowed. Delete one first.', true);
+    const c = { ...t, key:'custom' + P().nextId++, kind:'custom', name:uniqueName(t.name + ' Copy'), types:new Set(t.types), channels:new Set(t.channels) };
+    P().tabs.splice(P().tabs.indexOf(t) + 1, 0, c); S.sel = c.key; renderAll({ animPane:true });
+  }
+  function newTab() {
+    if (others().length >= 10) return status('You have 10 tabs, the most allowed. Delete one first.', true);
+    const t = { key:'custom' + P().nextId++, kind:'custom', name:uniqueName('New Tab'), on:true, types:new Set(), channels:new Set(), comm:false };
+    P().tabs.push(t); S.sel = t.key; S.pane = 'tab'; renderAll({ animPane:true }); startRename(t.key);
+  }
+  function confirmDelete(t) {
+    dialog('Delete Tab', `Delete the ${t.name} tab? Its chat window closes.`, 'Delete', true, () => {
+      const list = P().tabs, i = list.indexOf(t); list.splice(i, 1); S.sel = (list[i] || list[i - 1]).key; renderAll({ animPane:true }); status(`Deleted ${t.name}.`);
+    });
+  }
+  function validName(t, n) {
+    n = n.trim();
+    if (!n) return [null, 'Give the tab a name.'];
+    if (n.length > 30) return [null, 'Names can be up to 30 characters.'];
+    if (n.toLowerCase() === 'combat log') return [null, 'The Combat Log already uses that name.'];
+    if (P().tabs.some(x => x !== t && x.name.toLowerCase() === n.toLowerCase())) return [null, `You already have a tab called ${n}.`];
+    return [n, null];
+  }
+  function startRename(key) {
+    const t = tabByKey(key); const b = $('strip').querySelector(`[data-key="${key}"]`); if (!t || !b) return;
+    const inp = document.createElement('input'); inp.className = 'renamer'; inp.value = t.name; inp.maxLength = 30;
+    b.replaceChildren(inp); inp.focus(); inp.select();
+    let done = false;
+    const finish = commit => {
+      if (done) return;
+      if (commit) { const [n, err] = validName(t, inp.value); if (err) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); status(err, true); inp.focus(); return; } t.name = n; }
+      done = true; renderAll();
+    };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') { done = true; renderAll(); } });
+    inp.addEventListener('blur', () => { if (done) return; const [, err] = validName(t, inp.value); if (err) { done = true; renderAll(); status(err, true); } else finish(true); });
+    inp.addEventListener('pointerdown', e => e.stopPropagation());
+  }
+  function addChannel() {
+    const inp = $('chanIn'), n = inp.value.trim();
+    if (!n) { $('chanErr').textContent = 'Type a channel name first.'; inp.classList.add('err'); return; }
+    if (P().channels.some(c => c.name.toLowerCase() === n.toLowerCase())) { $('chanErr').textContent = `${n} is already in the list.`; inp.classList.add('err'); return; }
+    P().channels.push({ name:n, on:true });
+    SCRIPT.push({ ch:n, h:() => `${chanPre(n)}${nm('Lyrienne')}: anyone around?` });
+    renderAll(); status(`Joined ${n}.`);
+  }
+
+  // ---------- events ----------
+  const strip = $('strip');
+  strip.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.ctab[data-drag]'); if (!b || e.button !== 0) return;
+    const start = winPoint(e), key = b.dataset.key; let moved = false;
+    const onMove = ev => {
+      const p = winPoint(ev);
+      if (!moved && Math.abs(p.x - start.x) < 4) return;
+      if (!moved) { moved = true; dragging = key; b.classList.add('dragging'); hideTip(); }
+      b.style.transform = `translateX(${p.x - start.x}px)`;
+      const peers = [...strip.querySelectorAll('.ctab[data-drag]')].filter(x => x !== b);
+      const sr = strip.getBoundingClientRect(), s = win.getBoundingClientRect().width / 1040, cx = (ev.clientX - sr.left) / s;
+      let idx = peers.length;
+      for (let i = 0; i < peers.length; i++) { const r = peers[i].getBoundingClientRect(); if (cx < (r.left - sr.left) / s + r.width / s / 2) { idx = i; break; } }
+      const ref = idx < peers.length ? peers[idx].getBoundingClientRect() : peers[peers.length - 1].getBoundingClientRect();
+      const insX = idx < peers.length ? (ref.left - sr.left) / s - 2 : (ref.right - sr.left) / s;
+      const ins = $('insert'); ins.style.display = 'block'; ins.style.left = insX + 'px'; b.dataset.dropIdx = idx;
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
+      if (!moved) return;
+      const t = tabByKey(key), rest = others().filter(x => x !== t); rest.splice(+b.dataset.dropIdx, 0, t);
+      P().tabs = [P().tabs[0], ...rest]; dragging = null; renderAll(); status('Tab order saved.');
+    };
+    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+  });
+  strip.addEventListener('click', e => {
+    const b = e.target.closest('.ctab'); if (!b || e.target.closest('.renamer')) return;
+    if (b.id === 'plusTab') return newTab();
+    if (b.dataset.key === 'combat' && P().hideCombat) { S.sel = 'combat'; S.pane = 'tab'; return renderAll({ animPane:true }); }
+    if (S.sel === b.dataset.key) return;
+    S.sel = b.dataset.key; renderAll({ animPane:S.pane === 'tab', flash:true });
+  });
+  strip.addEventListener('dblclick', e => { const b = e.target.closest('.ctab'); if (b && b.dataset.key !== 'combat' && b.id !== 'plusTab') startRename(b.dataset.key); });
+  strip.addEventListener('contextmenu', e => {
+    const b = e.target.closest('.ctab'); if (!b || b.id === 'plusTab') return;
+    e.preventDefault(); const p = winPoint(e);
+    if (S.sel !== b.dataset.key) { S.sel = b.dataset.key; renderAll(); }
+    tabMenu(b.dataset.key, p.x, p.y);
+  });
+  $('itabs').addEventListener('click', e => { const b = e.target.closest('.itab'); if (!b || b.dataset.pane === S.pane) return; S.pane = b.dataset.pane; renderTabs(); renderPane(true); });
+  $('body').addEventListener('click', e => { if (e.target.closest('[data-act="turnon"]')) { const t = tabByKey(S.sel); if (t) setOn(t, true); } });
+
+  const pane = $('pane');
+  pane.addEventListener('click', e => {
+    const p = P(), t = tabByKey(S.sel);
+    const gp = e.target.closest('[data-goto-pane]'); if (gp) { S.pane = gp.dataset.gotoPane; renderTabs(); renderPane(true); return; }
+    const ty = e.target.closest('[data-type]'); if (ty) { const k = ty.dataset.type; t.types.has(k) ? t.types.delete(k) : t.types.add(k); return renderAll({ flash:true }); }
+    const ch = e.target.closest('[data-chan]'); if (ch) { const n = ch.dataset.chan; t.channels.has(n) ? t.channels.delete(n) : t.channels.add(n); return renderAll({ flash:true }); }
+    if (e.target.closest('[data-comm]')) { t.comm = !t.comm; return renderAll({ flash:true }); }
+    const co = e.target.closest('[data-chanon]'); if (co) { p.channels.find(c => c.name === co.dataset.chanon).on = true; renderAll({ flash:true }); return status(`Joined ${co.dataset.chanon}.`); }
+    const up = e.target.closest('[data-unpick]'); if (up) { t.channels.delete(up.dataset.unpick); return renderAll({ flash:true }); }
+    const dc = e.target.closest('[data-delchan]'); if (dc) { const n = dc.dataset.delchan; p.channels = p.channels.filter(c => c.name !== n); p.tabs.forEach(x => x.channels.delete(n)); renderAll(); return status(`Left ${n} and removed it from the list.`); }
+    const wm = e.target.closest('[data-wm]'); if (wm) { p.whispers = wm.dataset.wm; renderAll({ flash:true }); return status(p.whispers === 'tabs' ? 'Whispers show in tabs.' : 'Whispers open a tab per person.'); }
+    const tgl = e.target.closest('.tg');
+    if (tgl) {
+      if (tgl.id === 'showTab') return setOn(t, !t.on);
+      if (tgl.id === 'hideCombat') return toggleCombat();
+      if (tgl.id === 'styleTg') { p.style = !p.style; return renderAll(); }
+      if (tgl.id.startsWith('ch-')) { const c = p.channels.find(x => 'ch-' + x.name === tgl.id); c.on = !c.on; renderAll({ flash:true }); return status(c.on ? `Joined ${c.name}.` : `Left ${c.name}.`); }
+    }
+    const fd = e.target.closest('#fontDd');
+    if (fd) {
+      if (menuEl) return closeMenu();
+      const a = anchorBelow(fd); fd.classList.add('open');
+      return openMenu(a.x, a.y, FONTS.map(f => f.hdr ? f : { id:f.k, html:`<span style="font-family:${f.css};font-size:15px">${f.l}</span>`, checked:p.font === f.k, run:() => { p.font = f.k; renderAll(); } }), 'ddmenu', 210);
+    }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    const act = a.dataset.act;
+    if (act === 'clear') { t.types.clear(); renderAll({ flash:true }); }
+    if (act === 'addchan') addChannel();
+    if (act === 'left') move(t, -1);
+    if (act === 'right') move(t, 1);
+    if (act === 'dup') duplicate(t);
+    if (act === 'delete') confirmDelete(t);
+    if (act === 'apply') status(`Updated ${others().filter(x => x.on).length + 1} tabs.`);
+    if (act === 'restore') dialog('Restore Default Tabs', 'Your tabs go back to the defaults. Custom tabs are deleted.', 'Restore', false, () => { p.tabs = makeProfile().tabs; S.sel = 'trade'; renderAll({ animPane:true }); status('Default tabs restored.'); });
+    if (act === 'resetProfile') dialog('Reset Profile', `Every setting in ${CHARS[ME]} goes back to default. Custom tabs are deleted.`, 'Reset', true, () => { PROFILES[CHARS[ME]] = makeProfile(); S.sel = 'trade'; renderAll({ animPane:true }); status('Profile reset.'); });
+    if (act === 'resetLook') { Object.assign(p, { style:true, bg:{ hex:'#050505', a:.35 }, font:'default', size:14 }); renderAll(); }
+  });
+  pane.addEventListener('keydown', e => {
+    if (e.target.id === 'chanIn') { e.target.classList.remove('err'); $('chanErr').textContent = ''; if (e.key === 'Enter') addChannel(); }
+    if (e.target.id === 'nameIn') { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = tabByKey(S.sel).name; e.target.blur(); } }
+  });
+  pane.addEventListener('focusout', e => {
+    if (e.target.id !== 'nameIn') return;
+    const t = tabByKey(S.sel); const [n, err] = validName(t, e.target.value);
+    if (err) { $('nameErr').textContent = err; e.target.classList.add('err'); return; }
+    if (n !== t.name) { t.name = n; renderStrip(); renderTabs(); status(`Renamed to ${n}.`); }
+    e.target.classList.remove('err'); $('nameErr').textContent = '';
+  });
+  pane.addEventListener('input', e => {
+    const p = P();
+    if (e.target.id === 'bgA') { p.bg.a = e.target.value / 100; e.target.style.setProperty('--p', e.target.value + '%'); $('bgAv').textContent = e.target.value + '%'; pane.querySelector('.swatch i').style.opacity = Math.max(.15, p.bg.a); applyLook(); }
+    if (e.target.id === 'fsz') { p.size = +e.target.value; e.target.style.setProperty('--p', (p.size - 8) / 16 * 100 + '%'); $('fszv').textContent = p.size; applyLook(); }
+    if (e.target.id === 'bgColor') { p.bg.hex = e.target.value; pane.querySelector('.swatch i').style.background = p.bg.hex; applyLook(); }
+  });
+
+  $('profDd').addEventListener('click', e => { e.stopPropagation(); if (menuEl) return closeMenu(); profileMenu(); });
+  document.addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target) && !e.target.closest('.ddb')) closeMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); hideTip(); } });
+  $('activeTg').addEventListener('click', () => { P().active = !P().active; renderAll(); status(P().active ? 'Chat Tabs Organizer is on.' : 'Chat Tabs Organizer is off.'); });
+  $('bannerOn').addEventListener('click', () => { P().active = true; renderAll(); });
+  $('reloadBtn').addEventListener('click', () => dialog('Reload UI', 'Reloads your interface, like /reload.', 'Reload UI', false, () => status('In the game this reloads your UI.')));
+  const fakeClose = () => status('In the game this closes the window. Type /ctabs to open it again.');
+  $('closeBtn').addEventListener('click', fakeClose); $('xBtn').addEventListener('click', fakeClose);
+
+  const ACC = { violet:['#8A84F2','#A39EF6','#B7B3FA'], blue:['#4B9EFF','#74B4FF','#9DCBFF'] };
+  $('accentSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const [a, h, t] = ACC[b.dataset.v], st = document.documentElement.style; st.setProperty('--accent', a); st.setProperty('--accent-hover', h); st.setProperty('--accent-text', t); $('accentSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+
+  const inner = $('stageInner');
+  const fit = () => { const s = Math.min(1, inner.clientWidth / 1040); win.style.transform = `scale(${s})`; inner.style.height = 700 * s + 'px'; };
+  new ResizeObserver(fit).observe(inner); fit();
+  renderAll();
+  status('Example data. Nothing here touches your game.');
+})();
+</script>

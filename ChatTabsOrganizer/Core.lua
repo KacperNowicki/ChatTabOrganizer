@@ -2,111 +2,109 @@ local ADDON_NAME, addon = ...
 
 local DISPLAY_NAME = "Chat Tabs Organizer"
 local COMMAND = "/ctabs"
-local DB_VERSION = 7
+local DB_VERSION = 8
 local MAX_TABS = 10
 local LOGIN_APPLY_DELAY = 2
 local CHANNEL_REFRESH_DELAY = 1.5
+local MEDIA = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\"
 
 addon.DISPLAY_NAME = DISPLAY_NAME
 addon.COMMAND = COMMAND
 addon.MAX_TABS = MAX_TABS
+addon.MEDIA = MEDIA
+
+---------------------------------------------------------------------------
+-- Catalogue
+---------------------------------------------------------------------------
 
 addon.FONT_OPTIONS = {
-    { key = "default", label = "Default", file = "Fonts\\FRIZQT__.TTF" },
-    { key = "arial", label = "Arial Narrow", file = "Fonts\\ARIALN.TTF" },
-    { key = "morpheus", label = "Morpheus", file = "Fonts\\MORPHEUS.TTF" },
-    { key = "skurri", label = "Skurri", file = "Fonts\\SKURRI.TTF" },
+    { key = "default", label = "Friz Quadrata", file = "Fonts\\FRIZQT__.TTF", builtin = true },
+    { key = "arialn", label = "Arial Narrow", file = "Fonts\\ARIALN.TTF", builtin = true },
+    { key = "morpheus", label = "Morpheus", file = "Fonts\\MORPHEUS.TTF", builtin = true },
+    { key = "skurri", label = "Skurri", file = "Fonts\\SKURRI.TTF", builtin = true },
+    { key = "inter", label = "Inter", file = MEDIA .. "Fonts\\Inter-Regular.ttf" },
+    { key = "nunito", label = "Nunito", file = MEDIA .. "Fonts\\Nunito-Regular.ttf" },
+    { key = "exo2", label = "Exo 2", file = MEDIA .. "Fonts\\Exo2-Regular.ttf" },
+    { key = "alegreya", label = "Alegreya", file = MEDIA .. "Fonts\\Alegreya-Regular.ttf" },
+    { key = "cinzel", label = "Cinzel", file = MEDIA .. "Fonts\\Cinzel-Regular.ttf" },
+    { key = "jetbrains", label = "JetBrains Mono", file = MEDIA .. "Fonts\\JetBrainsMono-Regular.ttf" },
+    { key = "dancing", label = "Dancing Script", file = MEDIA .. "Fonts\\DancingScript-Regular.ttf" },
 }
 
--- Message types offered in the tab editor. Each maps to one or more ChatTypeGroup keys.
--- Types whose groups don't exist in the running client are hidden automatically.
+addon.MESSAGE_GROUPS = { "Nearby", "Guild", "Group", "Whispers", "Loot", "Other" }
+
+-- Each entry maps one chip in the tab editor to ChatTypeGroup keys.
+-- colorType is the ChatTypeInfo key used for the chip's dot.
 addon.MESSAGE_TYPES = {
-    { key = "say", label = "Say", groups = { "SAY" } },
-    { key = "yell", label = "Yell", groups = { "YELL" } },
-    { key = "emote", label = "Emotes", groups = { "EMOTE" } },
-    { key = "guild", label = "Guild", groups = { "GUILD" } },
-    { key = "officer", label = "Officer", groups = { "OFFICER" } },
-    { key = "guildAchievement", label = "Guild achievements", groups = { "GUILD_ACHIEVEMENT" } },
-    { key = "guildDiscord", label = "Guild Discord", groups = { "GUILD_DISCORD" } },
-    { key = "party", label = "Party", groups = { "PARTY", "PARTY_LEADER" } },
-    { key = "raid", label = "Raid", groups = { "RAID", "RAID_LEADER", "RAID_WARNING" } },
-    { key = "instance", label = "Instance", groups = { "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" } },
-    { key = "whisper", label = "Whispers", groups = { "WHISPER" } },
-    { key = "bnWhisper", label = "Battle.net whispers", groups = { "BN_WHISPER" } },
-    { key = "communities", label = "Communities", groups = { "COMMUNITIES_CHANNEL" } },
-    { key = "achievement", label = "Achievements", groups = { "ACHIEVEMENT" } },
-    { key = "loot", label = "Loot", groups = { "LOOT" } },
-    { key = "currency", label = "Currency", groups = { "CURRENCY" } },
-    { key = "money", label = "Money", groups = { "MONEY" } },
-    { key = "tradeskills", label = "Professions", groups = { "TRADESKILLS" } },
-    { key = "system", label = "System", groups = { "SYSTEM" } },
-    { key = "errors", label = "Errors", groups = { "ERRORS" } },
+    { key = "say", group = "Nearby", label = "Say", groups = { "SAY" }, colorType = "SAY" },
+    { key = "yell", group = "Nearby", label = "Yell", groups = { "YELL" }, colorType = "YELL" },
+    { key = "emote", group = "Nearby", label = "Emote", groups = { "EMOTE" }, colorType = "EMOTE" },
+    { key = "guild", group = "Guild", label = "Guild Chat", groups = { "GUILD" }, colorType = "GUILD" },
+    { key = "officer", group = "Guild", label = "Officer Chat", groups = { "OFFICER" }, colorType = "OFFICER" },
+    { key = "guildAnnounce", group = "Guild", label = "Guild Announce", groups = { "GUILD_ACHIEVEMENT" }, colorType = "GUILD_ACHIEVEMENT" },
+    { key = "guildDiscord", group = "Guild", label = "Guild Discord", groups = { "GUILD_DISCORD" }, colorType = "GUILD_DISCORD" },
+    { key = "party", group = "Group", label = "Party", groups = { "PARTY", "PARTY_LEADER" }, colorType = "PARTY" },
+    { key = "raid", group = "Group", label = "Raid", groups = { "RAID", "RAID_LEADER" }, colorType = "RAID" },
+    { key = "raidWarning", group = "Group", label = "Raid Warning", groups = { "RAID_WARNING" }, colorType = "RAID_WARNING" },
+    { key = "instance", group = "Group", label = "Instance", groups = { "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" }, colorType = "INSTANCE_CHAT" },
+    { key = "whisper", group = "Whispers", label = "Whisper", groups = { "WHISPER" }, colorType = "WHISPER" },
+    { key = "bnWhisper", group = "Whispers", label = "Battle.net Whisper", groups = { "BN_WHISPER" }, colorType = "BN_WHISPER" },
+    { key = "itemLoot", group = "Loot", label = "Item Loot", groups = { "LOOT" }, colorType = "LOOT" },
+    { key = "moneyLoot", group = "Loot", label = "Money Loot", groups = { "MONEY" }, colorType = "MONEY" },
+    { key = "currency", group = "Loot", label = "Currency", groups = { "CURRENCY" }, colorType = "CURRENCY" },
+    { key = "tradeSkills", group = "Loot", label = "Trade Skills", groups = { "TRADESKILLS", "SKILL" }, colorType = "TRADESKILLS" },
+    { key = "achievements", group = "Other", label = "Achievements", groups = { "ACHIEVEMENT" }, colorType = "ACHIEVEMENT" },
+    { key = "xpRep", group = "Other", label = "XP & Reputation", groups = { "COMBAT_XP_GAIN", "COMBAT_FACTION_CHANGE", "COMBAT_HONOR_GAIN" }, colorType = "COMBAT_XP_GAIN" },
+    { key = "npc", group = "Other", label = "NPC Chat", groups = { "MONSTER_SAY", "MONSTER_YELL", "MONSTER_EMOTE", "MONSTER_WHISPER", "MONSTER_BOSS_EMOTE", "MONSTER_BOSS_WHISPER" }, colorType = "MONSTER_SAY" },
+    { key = "system", group = "Other", label = "System Messages", groups = { "SYSTEM" }, colorType = "SYSTEM" },
+    { key = "appearances", group = "Other", label = "Appearances", groups = { "COLLECTED_APPEARANCE" }, colorType = "COLLECTED_APPEARANCE" },
 }
 
-local DEFAULT_TAB_ORDER = { "guild", "party", "communities", "trade", "whispers", "localChannels" }
+-- Every group the addon is allowed to add to or remove from a chat window.
+-- Anything else (errors, AFK/DND notices, battleground messages...) is left alone.
+local MANAGED_GROUPS = { "CHANNEL", "COMMUNITIES_CHANNEL" }
+
+for _, messageType in ipairs(addon.MESSAGE_TYPES) do
+    for _, group in ipairs(messageType.groups) do
+        MANAGED_GROUPS[#MANAGED_GROUPS + 1] = group
+    end
+end
+
+local DEFAULT_TAB_ORDER = { "guild", "party", "communities", "trade", "whispers", "localChannels", "loot" }
+
+local DEFAULT_MAIN_GROUPS = {
+    "SAY", "YELL", "EMOTE", "GUILD", "OFFICER", "GUILD_ACHIEVEMENT", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER",
+    "RAID_WARNING", "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER", "WHISPER", "BN_WHISPER", "LOOT", "MONEY", "CURRENCY",
+    "TRADESKILLS", "SKILL", "ACHIEVEMENT", "MONSTER_SAY", "MONSTER_YELL", "MONSTER_EMOTE", "MONSTER_WHISPER",
+    "MONSTER_BOSS_EMOTE", "MONSTER_BOSS_WHISPER", "SYSTEM", "COLLECTED_APPEARANCE",
+}
 
 local DEFAULT_TABS = {
-    guild = {
-        enabled = true,
-        name = "Guild",
-        groups = { "GUILD", "OFFICER", "GUILD_ACHIEVEMENT" },
-        channels = {},
-    },
-    party = {
-        enabled = true,
-        name = "Party",
-        groups = { "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" },
-        channels = {},
-    },
-    communities = {
-        enabled = true,
-        name = "Communities",
-        groups = { "COMMUNITIES_CHANNEL" },
-        channels = {},
-    },
-    trade = {
-        enabled = true,
-        name = "Trade",
-        groups = {},
-        channels = { "Trade", "Services" },
-    },
-    whispers = {
-        enabled = false,
-        name = "Whispers",
-        groups = { "WHISPER", "BN_WHISPER" },
-        channels = {},
-    },
-    localChannels = {
-        enabled = false,
-        name = "Local",
-        groups = {},
-        channels = { "General", "LocalDefense", "LookingForGroup" },
-    },
+    guild = { enabled = true, name = "Guild", groups = { "GUILD", "OFFICER", "GUILD_ACHIEVEMENT" } },
+    party = { enabled = true, name = "Party", groups = { "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" } },
+    communities = { enabled = true, name = "Communities", groups = {}, communities = true },
+    trade = { enabled = true, name = "Trade", groups = {}, channels = { "Trade", "Services" } },
+    whispers = { enabled = false, name = "Whispers", groups = { "WHISPER", "BN_WHISPER" } },
+    localChannels = { enabled = false, name = "Local", groups = {}, channels = { "General", "LocalDefense", "LookingForGroup" } },
+    loot = { enabled = false, name = "Loot", groups = { "LOOT", "MONEY", "CURRENCY", "TRADESKILLS", "SKILL", "COMBAT_XP_GAIN", "COMBAT_FACTION_CHANGE", "COMBAT_HONOR_GAIN" } },
 }
 
-local DEFAULTS = {
-    enabled = true,
-    autoApply = true,
-    dockTabs = true,
-    clearManagedFilters = true,
-    removeFromMainTab = false,
-    autoJoinChannels = false,
-    statusMessages = true,
-    nextCustomId = 1,
-    appearance = {
-        enabled = true,
-        fontKey = "default",
-        fontSize = 14,
-        background = {
-            r = 0.02,
-            g = 0.02,
-            b = 0.02,
-            alpha = 0.35,
-        },
-    },
+-- Ready-made tabs offered by the "+" button.
+addon.TAB_TEMPLATES = {
+    { name = "Trade", note = "Trade and Services", channels = { "Trade", "Services" } },
+    { name = "LFG", note = "LookingForGroup channel", channels = { "LookingForGroup" } },
+    { name = "Guild", note = "Guild, Officer, Guild Announce", groups = { "GUILD", "OFFICER", "GUILD_ACHIEVEMENT" } },
+    { name = "Group", note = "Party, Raid, Instance", groups = { "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" } },
+    { name = "Raid", note = "Raid and Raid Warning", groups = { "RAID", "RAID_LEADER", "RAID_WARNING" } },
+    { name = "Whispers", note = "Whispers and Battle.net", groups = { "WHISPER", "BN_WHISPER" } },
+    { name = "Loot", note = "Loot, money, currency, XP", groups = { "LOOT", "MONEY", "CURRENCY", "TRADESKILLS", "SKILL", "COMBAT_XP_GAIN", "COMBAT_FACTION_CHANGE", "COMBAT_HONOR_GAIN" } },
+    { name = "Local", note = "General and LocalDefense", channels = { "General", "LocalDefense" } },
+    { name = "Communities", note = "Every community", communities = true },
 }
 
-addon.DEFAULTS = DEFAULTS
+-- Zone channel IDs of the world channels, so the English default names also
+-- match on other languages. Unverified IDs only fail to match.
+local WORLD_CHANNEL_IDS = { general = 1, trade = 2, localdefense = 22, lookingforgroup = 26, services = 42 }
 
 local db
 local charDB
@@ -121,13 +119,11 @@ local loginApplied = false
 
 local function Clamp(value, minValue, maxValue)
     value = tonumber(value) or minValue
-
     if value < minValue then
         return minValue
     elseif value > maxValue then
         return maxValue
     end
-
     return value
 end
 
@@ -143,32 +139,11 @@ local function DeepCopy(value)
     if type(value) ~= "table" then
         return value
     end
-
     local copy = {}
-
     for key, inner in pairs(value) do
         copy[key] = DeepCopy(inner)
     end
-
     return copy
-end
-
--- Fills in missing keys only. Not used for tabs: array merging by index would
--- resurrect entries the user removed.
-local function CopyDefaults(source, target)
-    if type(target) ~= "table" then
-        target = {}
-    end
-
-    for key, value in pairs(source) do
-        if type(value) == "table" then
-            target[key] = CopyDefaults(value, target[key])
-        elseif target[key] == nil then
-            target[key] = value
-        end
-    end
-
-    return target
 end
 
 local function IndexOf(list, value)
@@ -177,25 +152,21 @@ local function IndexOf(list, value)
             return index
         end
     end
-
     return nil
 end
 
 local function IndexOfInsensitive(list, value)
     local wanted = Lower(value)
-
     for index, item in ipairs(list) do
         if Lower(item) == wanted then
             return index
         end
     end
-
     return nil
 end
 
 local function AddUnique(list, value)
     value = Trim(value)
-
     if value ~= "" and not IndexOfInsensitive(list, value) then
         list[#list + 1] = value
     end
@@ -205,17 +176,14 @@ local function SafeCall(func, ...)
     if type(func) ~= "function" then
         return false
     end
-
     return pcall(func, ...)
 end
 
 local function FrameCall(frame, method, ...)
     local func = frame and frame[method]
-
     if type(func) ~= "function" then
         return false
     end
-
     return pcall(func, frame, ...)
 end
 
@@ -224,22 +192,38 @@ local function FrameHas(frame, method, value)
     return ok and result and true or false
 end
 
-local function Print(message, force)
-    if not DEFAULT_CHAT_FRAME then
-        return
-    end
-
-    if force or (db and db.statusMessages) then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99" .. DISPLAY_NAME .. ":|r " .. tostring(message))
+local function Print(message)
+    if DEFAULT_CHAT_FRAME then
+        DEFAULT_CHAT_FRAME:AddMessage("|cff8a84f2" .. DISPLAY_NAME .. ":|r " .. tostring(message))
     end
 end
 
 addon.Print = Print
 addon.Trim = Trim
 addon.Clamp = Clamp
+addon.Lower = Lower
+addon.IndexOf = IndexOf
+addon.DeepCopy = DeepCopy
+
+local function GroupExists(group)
+    return type(ChatTypeGroup) ~= "table" or ChatTypeGroup[group] ~= nil
+end
+
+addon.GroupExists = GroupExists
+
+local function MessageTypeAvailable(messageType)
+    for _, group in ipairs(messageType.groups) do
+        if GroupExists(group) then
+            return true
+        end
+    end
+    return false
+end
+
+addon.MessageTypeAvailable = MessageTypeAvailable
 
 ---------------------------------------------------------------------------
--- Saved variables
+-- Saved variables and profiles
 ---------------------------------------------------------------------------
 
 local function NewTab(source)
@@ -248,153 +232,384 @@ local function NewTab(source)
         name = source.name,
         groups = DeepCopy(source.groups or {}),
         channels = DeepCopy(source.channels or {}),
+        communities = source.communities and true or false,
     }
 end
 
-local function MigrateDatabase()
-    local oldVersion = tonumber(db.version) or 0
-
-    if oldVersion >= DB_VERSION then
-        return
-    end
-
-    if type(db.tabs) == "table" then
-        if db.tabs.raid then
-            db.legacyRaidTabName = db.tabs.raid.name or "Raid"
-            db.tabs.raid = nil
-        end
-
-        for _, tab in pairs(db.tabs) do
-            if type(tab) == "table" then
-                local groups = {}
-
-                for _, group in ipairs(tab.groups or {}) do
-                    -- 0.1.x used a group name that doesn't exist, so the Communities tab was always empty.
-                    if group == "COMMUNITIES" then
-                        group = "COMMUNITIES_CHANNEL"
-                    end
-
-                    -- CHANNEL is now added automatically for tabs that list channels.
-                    if group ~= "CHANNEL" then
-                        AddUnique(groups, group)
-                    end
-                end
-
-                local channels = {}
-
-                for _, channel in ipairs(tab.channels or {}) do
-                    AddUnique(channels, channel)
-                end
-
-                for _, channel in ipairs(tab.channelPatterns or {}) do
-                    AddUnique(channels, channel)
-                end
-
-                tab.groups = groups
-                tab.channels = channels
-                tab.channelPatterns = nil
-            end
-        end
-    end
-
-    db.createMissingTabs = nil
-
-    if type(db.appearance) == "table" then
-        if db.appearance.fontKey == "current" then
-            db.appearance.fontKey = DEFAULTS.appearance.fontKey
-        end
-
-        db.appearance.fontFile = nil
-        db.appearance.fontFlags = nil
-        db.appearance.applyToAllTabs = nil
-    end
-
-    db.version = DB_VERSION
+local function DefaultMain()
+    return { enabled = true, groups = DeepCopy(DEFAULT_MAIN_GROUPS), channels = { "General", "LocalDefense" }, communities = true }
 end
 
-local function EnsureStructure()
-    CopyDefaults(DEFAULTS, db)
-    db.version = DB_VERSION
-
-    if type(db.tabs) ~= "table" then
-        db.tabs = {}
-    end
-
+local function DefaultTabs()
+    local tabs = { main = DefaultMain() }
     for key, defaults in pairs(DEFAULT_TABS) do
-        if type(db.tabs[key]) ~= "table" then
-            db.tabs[key] = NewTab(defaults)
-        end
+        tabs[key] = NewTab(defaults)
     end
+    return tabs
+end
 
-    for key, tab in pairs(db.tabs) do
+local function DefaultAppearance()
+    return { enabled = true, fontKey = "default", fontSize = 14, background = { r = 0.02, g = 0.02, b = 0.02, alpha = 0.35 } }
+end
+
+local function DefaultProfile()
+    return {
+        active = true,
+        hideCombatLog = true,
+        whispers = "tabs",
+        appearance = DefaultAppearance(),
+        tabs = DefaultTabs(),
+        tabOrder = DeepCopy(DEFAULT_TAB_ORDER),
+        nextCustomId = 1,
+    }
+end
+
+local function CharacterKey()
+    local name = UnitName and UnitName("player") or "Player"
+    local realm = GetRealmName and GetRealmName() or ""
+    return Trim(name) .. " - " .. Trim(realm)
+end
+
+local function FixTab(key, tab)
+    tab.name = Trim(tab.name)
+    if tab.name == "" and key ~= "main" then
+        tab.name = (DEFAULT_TABS[key] and DEFAULT_TABS[key].name) or key
+    end
+    tab.enabled = key == "main" or (tab.enabled and true or false)
+    tab.groups = type(tab.groups) == "table" and tab.groups or {}
+    tab.channels = type(tab.channels) == "table" and tab.channels or {}
+    tab.communities = tab.communities and true or false
+
+    -- Communities used to be stored as a message group.
+    local index = IndexOf(tab.groups, "COMMUNITIES_CHANNEL")
+    if index then
+        table.remove(tab.groups, index)
+        tab.communities = true
+    end
+    index = IndexOf(tab.groups, "CHANNEL")
+    if index then
+        table.remove(tab.groups, index)
+    end
+end
+
+local function FixProfile(profile)
+    if type(profile.appearance) ~= "table" then
+        profile.appearance = DefaultAppearance()
+    end
+    local appearance = profile.appearance
+    if type(appearance.background) ~= "table" then
+        appearance.background = DefaultAppearance().background
+    end
+    if appearance.fontKey == "arial" then
+        appearance.fontKey = "arialn"
+    end
+    appearance.enabled = appearance.enabled ~= false
+    appearance.fontSize = Clamp(appearance.fontSize or 14, 8, 24)
+
+    profile.active = profile.active ~= false
+    profile.hideCombatLog = profile.hideCombatLog and true or false
+    profile.whispers = profile.whispers == "person" and "person" or "tabs"
+    profile.nextCustomId = tonumber(profile.nextCustomId) or 1
+
+    if type(profile.tabs) ~= "table" then
+        profile.tabs = DefaultTabs()
+    end
+    if type(profile.tabs.main) ~= "table" then
+        profile.tabs.main = DefaultMain()
+        profile.tabs.main.adopt = true
+    end
+    for key, tab in pairs(profile.tabs) do
         if type(tab) ~= "table" then
-            db.tabs[key] = nil
+            profile.tabs[key] = nil
         else
-            tab.name = Trim(tab.name)
-
-            if tab.name == "" then
-                tab.name = (DEFAULT_TABS[key] and DEFAULT_TABS[key].name) or key
-            end
-
-            tab.enabled = tab.enabled and true or false
-            tab.groups = type(tab.groups) == "table" and tab.groups or {}
-            tab.channels = type(tab.channels) == "table" and tab.channels or {}
+            FixTab(key, tab)
         end
     end
 
-    -- Rebuild the order: keep valid known keys, then append anything missing.
-    local order = {}
-    local seen = {}
-
-    if type(db.tabOrder) == "table" then
-        for _, key in ipairs(db.tabOrder) do
-            if db.tabs[key] and not seen[key] then
+    local order, seen = {}, { main = true }
+    if type(profile.tabOrder) == "table" then
+        for _, key in ipairs(profile.tabOrder) do
+            if profile.tabs[key] and not seen[key] then
                 order[#order + 1] = key
                 seen[key] = true
             end
         end
     end
-
-    for _, key in ipairs(DEFAULT_TAB_ORDER) do
-        if db.tabs[key] and not seen[key] then
-            order[#order + 1] = key
-            seen[key] = true
-        end
-    end
-
     local extras = {}
-
-    for key in pairs(db.tabs) do
+    for key in pairs(profile.tabs) do
         if not seen[key] then
             extras[#extras + 1] = key
         end
     end
-
     table.sort(extras)
-
     for _, key in ipairs(extras) do
         order[#order + 1] = key
     end
+    profile.tabOrder = order
+end
 
-    db.tabOrder = order
+-- 0.1.x and 0.2.x stored one account-wide layout. It becomes the "Default" profile.
+local function MigrateDatabase()
+    local oldVersion = tonumber(db.version) or 0
+    if oldVersion >= DB_VERSION or db.profiles then
+        return
+    end
+
+    local profile = DefaultProfile()
+
+    if oldVersion > 0 and type(db.tabs) == "table" then
+        if db.tabs.raid then
+            db.legacyRaidTabName = db.tabs.raid.name or "Raid"
+            db.tabs.raid = nil
+        end
+
+        profile.tabs = { }
+        for key, old in pairs(db.tabs) do
+            if type(old) == "table" then
+                local groups = {}
+                for _, group in ipairs(old.groups or {}) do
+                    if group == "COMMUNITIES" then
+                        group = "COMMUNITIES_CHANNEL"
+                    end
+                    AddUnique(groups, group)
+                end
+                local channels = {}
+                for _, channel in ipairs(old.channels or {}) do
+                    if type(channel) == "string" then
+                        AddUnique(channels, channel)
+                    end
+                end
+                for _, channel in ipairs(old.channelPatterns or {}) do
+                    AddUnique(channels, channel)
+                end
+                profile.tabs[key] = { enabled = old.enabled, name = old.name, groups = groups, channels = channels }
+            end
+        end
+        if not profile.tabs.loot then
+            profile.tabs.loot = NewTab(DEFAULT_TABS.loot)
+        end
+        profile.tabOrder = type(db.tabOrder) == "table" and DeepCopy(db.tabOrder) or DeepCopy(DEFAULT_TAB_ORDER)
+        profile.nextCustomId = tonumber(db.nextCustomId) or 1
+        profile.active = db.enabled ~= false
+        -- Upgrades keep the Combat Log until the player hides it.
+        profile.hideCombatLog = false
+
+        -- The main tab keeps whatever it shows now (taken over at the next apply).
+        profile.tabs.main = DefaultMain()
+        profile.tabs.main.adopt = true
+
+        local whispersTab = profile.tabs.whispers
+        local mode = GetCVar and GetCVar("whisperMode")
+        if (whispersTab and whispersTab.enabled) or mode ~= "popout" then
+            profile.whispers = "tabs"
+        else
+            profile.whispers = "person"
+        end
+
+        if type(db.appearance) == "table" then
+            profile.appearance = {
+                enabled = db.appearance.enabled ~= false,
+                fontKey = db.appearance.fontKey,
+                fontSize = db.appearance.fontSize,
+                background = DeepCopy(db.appearance.background),
+            }
+        end
+    else
+        profile.tabs.main.adopt = true
+    end
+
+    local legacyRaid = db.legacyRaidTabName
+    for key in pairs(db) do
+        db[key] = nil
+    end
+
+    db.version = DB_VERSION
+    db.profiles = { Default = profile }
+    db.chars = {}
+    db.ui = { scale = 1 }
+    db.legacyRaidTabName = legacyRaid
+end
+
+local function EnsureStructure()
+    db.version = DB_VERSION
+    if type(db.profiles) ~= "table" or not next(db.profiles) then
+        db.profiles = { Default = DefaultProfile() }
+        db.profiles.Default.tabs.main.adopt = true
+    end
+    if type(db.chars) ~= "table" then
+        db.chars = {}
+    end
+    if type(db.ui) ~= "table" then
+        db.ui = { scale = 1 }
+    end
+    db.ui.scale = Clamp(db.ui.scale or 1, 0.75, 1.5)
+    for _, profile in pairs(db.profiles) do
+        FixProfile(profile)
+    end
 end
 
 local function EnsureCharStructure()
     if type(charDB.owned) ~= "table" then
         charDB.owned = {}
     end
-
-    if type(charDB.mainRemoved) ~= "table" then
-        charDB.mainRemoved = {}
+    if type(charDB.combatLog) ~= "table" then
+        charDB.combatLog = { hidden = false, groups = {}, channels = {} }
     end
+    -- 0.2.x bookkeeping. The main tab is now managed directly, so it's dropped
+    -- without putting anything back (the main tab is taken over as it is now).
+    charDB.mainRemoved = nil
+end
 
-    if type(charDB.mainRemoved.groups) ~= "table" then
-        charDB.mainRemoved.groups = {}
+function addon:GetProfileName()
+    local name = db.chars[CharacterKey()]
+    if not name or not db.profiles[name] then
+        name = db.profiles.Default and "Default" or next(db.profiles)
     end
+    return name
+end
 
-    if type(charDB.mainRemoved.channels) ~= "table" then
-        charDB.mainRemoved.channels = {}
+function addon:GetProfile()
+    return db.profiles[self:GetProfileName()]
+end
+
+local function P()
+    return addon:GetProfile()
+end
+
+function addon:GetCharacterKey()
+    return CharacterKey()
+end
+
+function addon:ListProfiles()
+    local names = {}
+    for name in pairs(db.profiles) do
+        names[#names + 1] = name
     end
+    table.sort(names, function(a, b)
+        if a == "Default" then
+            return true
+        elseif b == "Default" then
+            return false
+        end
+        return Lower(a) < Lower(b)
+    end)
+    return names
+end
+
+function addon:ProfileUsers(name)
+    local users = {}
+    local me = CharacterKey()
+    for charKey, profileName in pairs(db.chars) do
+        if profileName == name then
+            users[#users + 1] = charKey
+        end
+    end
+    if name == "Default" and not db.chars[me] and not IndexOf(users, me) then
+        users[#users + 1] = me
+    end
+    table.sort(users)
+    return users
+end
+
+function addon:ValidateProfileName(name, except)
+    name = Trim(name)
+    if name == "" then
+        return nil, "Give the profile a name."
+    end
+    if #name > 40 then
+        return nil, "Names can be up to 40 characters."
+    end
+    for existing in pairs(db.profiles) do
+        if existing ~= except and Lower(existing) == Lower(name) then
+            return nil, "You already have a profile called " .. name .. "."
+        end
+    end
+    return name
+end
+
+function addon:UseProfile(name)
+    if not db.profiles[name] then
+        return
+    end
+    db.chars[CharacterKey()] = name
+    self:Apply(false, false, true)
+end
+
+function addon:NewProfile(name, copyFrom)
+    local validName, err = self:ValidateProfileName(name)
+    if not validName then
+        return false, err
+    end
+    local source = copyFrom and db.profiles[copyFrom]
+    db.profiles[validName] = source and DeepCopy(source) or DefaultProfile()
+    FixProfile(db.profiles[validName])
+    return true, validName
+end
+
+function addon:CopyProfile(from, to)
+    if not db.profiles[from] or not db.profiles[to] or from == to then
+        return false
+    end
+    db.profiles[to] = DeepCopy(db.profiles[from])
+    FixProfile(db.profiles[to])
+    if self:GetProfileName() == to then
+        self:Apply(false, false, true)
+    end
+    return true
+end
+
+function addon:RenameProfile(old, new)
+    local validName, err = self:ValidateProfileName(new, old)
+    if not validName then
+        return false, err
+    end
+    if validName == old or not db.profiles[old] then
+        return true
+    end
+    db.profiles[validName] = db.profiles[old]
+    db.profiles[old] = nil
+    for charKey, profileName in pairs(db.chars) do
+        if profileName == old then
+            db.chars[charKey] = validName
+        end
+    end
+    return true
+end
+
+function addon:DeleteProfile(name)
+    if not db.profiles[name] then
+        return false
+    end
+    local count = 0
+    for _ in pairs(db.profiles) do
+        count = count + 1
+    end
+    if count <= 1 then
+        return false, "You need at least one profile."
+    end
+    local wasMine = self:GetProfileName() == name
+    db.profiles[name] = nil
+    local fallback = db.profiles.Default and "Default" or self:ListProfiles()[1]
+    for charKey, profileName in pairs(db.chars) do
+        if profileName == name then
+            db.chars[charKey] = fallback
+        end
+    end
+    if wasMine then
+        self:Apply(false, false, true)
+    end
+    return true, fallback
+end
+
+function addon:ResetProfile()
+    local name = self:GetProfileName()
+    db.profiles[name] = DefaultProfile()
+    FixProfile(db.profiles[name])
+    self:Apply(false, false, true)
+end
+
+function addon:GetUISettings()
+    return db.ui
 end
 
 ---------------------------------------------------------------------------
@@ -405,40 +620,45 @@ local function NumChatWindows()
     if NUM_CHAT_WINDOWS then
         return NUM_CHAT_WINDOWS
     end
-
     if Constants and Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatWindows then
         return Constants.ChatFrameConstants.MaxChatWindows
     end
-
     return 10
 end
+
+addon.NumChatWindows = NumChatWindows
 
 local function NumReservedWindows()
     if C_ChatInfo and C_ChatInfo.GetNumReservedChatWindows then
         local ok, count = pcall(C_ChatInfo.GetNumReservedChatWindows)
-
         if ok and type(count) == "number" then
             return count
         end
     end
-
     return 2
 end
 
+addon.NumReservedWindows = NumReservedWindows
+
 local function GetWindowName(id)
-    local name = GetChatWindowInfo(id)
-    return Trim(name)
+    return Trim((GetChatWindowInfo(id)))
 end
 
--- The main chat window and Combat Log are never created, renamed or closed by this addon.
+addon.GetWindowName = GetWindowName
+
+local function MainFrame()
+    return DEFAULT_CHAT_FRAME or ChatFrame1
+end
+
+local function CombatLogFrame()
+    return COMBATLOG or ChatFrame2
+end
+
 local function IsReservedFrame(frame)
     if not frame or not frame.GetID then
         return true
     end
-
-    return frame == DEFAULT_CHAT_FRAME
-        or frame == COMBATLOG
-        or frame:GetID() <= NumReservedWindows()
+    return frame == MainFrame() or frame == CombatLogFrame() or frame:GetID() <= NumReservedWindows()
 end
 
 -- FCF_Close only hides a window and keeps its name, so a name match alone
@@ -446,67 +666,54 @@ end
 local function IsWindowActive(id)
     if FCF_IsChatWindowIndexActive then
         local ok, active = pcall(FCF_IsChatWindowIndexActive, id)
-
         if ok then
             return active and true or false
         end
     end
-
-    local shown = select(7, GetChatWindowInfo(id))
-
-    if shown then
+    if select(7, GetChatWindowInfo(id)) then
         return true
     end
-
     local frame = _G["ChatFrame" .. id]
     return frame and frame.isDocked and true or false
 end
 
+addon.IsWindowActive = IsWindowActive
+
 local function GetActiveFrames()
     local frames = {}
-
     for id = 1, NumChatWindows() do
         local frame = _G["ChatFrame" .. id]
-
         if frame and GetWindowName(id) ~= "" and IsWindowActive(id) then
             frames[#frames + 1] = frame
         end
     end
-
     return frames
 end
 
--- Numbered windows plus any open temporary (whisper) windows.
 local function GetStylableFrames()
     local frames = GetActiveFrames()
-
     if type(CHAT_FRAMES) == "table" then
         for _, frameName in ipairs(CHAT_FRAMES) do
             local frame = _G[frameName]
-
             if frame and frame.isTemporary and frame.inUse ~= false and not IndexOf(frames, frame) then
                 frames[#frames + 1] = frame
             end
         end
     end
-
     return frames
 end
 
 local function FindFramesByName(name)
     local frames = {}
     local wanted = Lower(name)
-
     if wanted == "" then
         return frames
     end
-
     for _, frame in ipairs(GetActiveFrames()) do
         if not IsReservedFrame(frame) and Lower(GetWindowName(frame:GetID())) == wanted then
             frames[#frames + 1] = frame
         end
     end
-
     return frames
 end
 
@@ -519,46 +726,28 @@ local function CloseChatFrame(frame)
     if not frame or IsReservedFrame(frame) then
         return false
     end
-
     if FCF_Close and SafeCall(FCF_Close, frame) then
         return true
     end
-
     ClearFrameFilters(frame)
-
     if SetChatWindowShown then
         SafeCall(SetChatWindowShown, frame:GetID(), false)
     end
-
     FrameCall(frame, "Hide")
-
-    local tabFrame = _G["ChatFrame" .. frame:GetID() .. "Tab"]
-    FrameCall(tabFrame, "Hide")
-
+    FrameCall(_G["ChatFrame" .. frame:GetID() .. "Tab"], "Hide")
     return true
 end
 
--- Returns the window this addon created or adopted for a tab, if it is still
--- open and still carries the name we gave it. The name check stops us from
--- touching a window the user opened later in the same slot.
 local function GetOwnedFrame(key)
     local owned = charDB.owned[key]
-
     if type(owned) ~= "table" or type(owned.id) ~= "number" then
         charDB.owned[key] = nil
         return nil
     end
-
     local frame = _G["ChatFrame" .. owned.id]
-
-    if frame
-        and not IsReservedFrame(frame)
-        and IsWindowActive(owned.id)
-        and Lower(GetWindowName(owned.id)) == Lower(owned.name)
-    then
+    if frame and not IsReservedFrame(frame) and IsWindowActive(owned.id) and Lower(GetWindowName(owned.id)) == Lower(owned.name) then
         return frame
     end
-
     charDB.owned[key] = nil
     return nil
 end
@@ -573,35 +762,26 @@ local function IsOwnedByOtherTab(frame, key)
             return true
         end
     end
-
     return false
 end
 
 local function CloseOwnedFrame(key)
     local frame = GetOwnedFrame(key)
     charDB.owned[key] = nil
-
     if frame and CloseChatFrame(frame) then
         return 1
     end
-
     return 0
 end
 
-local function CloseFramesNamed(name)
-    local closed = 0
-
-    for _, frame in ipairs(FindFramesByName(name)) do
-        if CloseChatFrame(frame) then
-            closed = closed + 1
-        end
+-- The chat window a tab lives in, or nil. "main" is always the main chat window.
+function addon:GetTabFrame(key)
+    if key == "main" then
+        return MainFrame()
     end
-
-    return closed
+    return GetOwnedFrame(key)
 end
 
--- Finds (or creates, unless findOnly) the window for a tab.
--- Returns frame, created, duplicatesClosed.
 local function EnsureChatFrame(key, tab, findOnly)
     local frame = GetOwnedFrame(key)
     local sameName = FindFramesByName(tab.name)
@@ -620,16 +800,13 @@ local function EnsureChatFrame(key, tab, findOnly)
     end
 
     local created = false
-
     if not frame and FCF_OpenNewWindow then
         local ok, newFrame = pcall(FCF_OpenNewWindow, tab.name, true)
-
         if ok and type(newFrame) == "table" and newFrame.GetID then
             frame = newFrame
         else
             frame = FindFramesByName(tab.name)[1]
         end
-
         created = frame ~= nil
     end
 
@@ -637,7 +814,7 @@ local function EnsureChatFrame(key, tab, findOnly)
         return nil, false, 0
     end
 
-    if Trim(GetWindowName(frame:GetID())) ~= tab.name then
+    if GetWindowName(frame:GetID()) ~= tab.name then
         if FCF_SetWindowName then
             SafeCall(FCF_SetWindowName, frame, tab.name)
         elseif SetChatWindowName then
@@ -648,7 +825,6 @@ local function EnsureChatFrame(key, tab, findOnly)
     SetOwnedFrame(key, frame, tab.name)
 
     local duplicatesClosed = 0
-
     for _, other in ipairs(sameName) do
         if other ~= frame and not IsOwnedByOtherTab(other, key) and CloseChatFrame(other) then
             duplicatesClosed = duplicatesClosed + 1
@@ -658,48 +834,39 @@ local function EnsureChatFrame(key, tab, findOnly)
     return frame, created, duplicatesClosed
 end
 
--- Keeps managed tabs docked, in the configured order, after the user's own tabs.
+-- Keeps the tabs docked in the configured order, after the reserved windows.
 local function OrderDock(frames)
     if #frames == 0 or not FCF_DockFrame or not GENERAL_CHAT_DOCK then
         return
     end
 
     local docked = GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES
-
     if type(docked) == "table" then
-        local inOrder = true
-        local lastPosition = 0
-
+        local inOrder, lastPosition = true, 0
         for _, frame in ipairs(frames) do
             local position = IndexOf(docked, frame)
-
             if not position or position < lastPosition then
                 inOrder = false
                 break
             end
-
             lastPosition = position
         end
-
         if inOrder then
             return
         end
     end
 
     local selected
-
     if FCFDock_GetSelectedWindow then
         local ok, window = pcall(FCFDock_GetSelectedWindow, GENERAL_CHAT_DOCK)
         selected = ok and window or nil
     end
 
-    -- FCF_DockFrame ignores frames that are already docked, so undock first
-    -- and re-dock at the end of the dock to move them.
+    -- FCF_DockFrame ignores frames that are already docked, so undock first.
     for _, frame in ipairs(frames) do
         if frame.isDocked and FCF_UnDockFrame then
             SafeCall(FCF_UnDockFrame, frame)
         end
-
         SafeCall(FCF_DockFrame, frame)
     end
 
@@ -708,282 +875,305 @@ local function OrderDock(frames)
     end
 end
 
+-- Lists the message groups and channels a chat window has right now.
+local function ReadFrameFilters(frame)
+    local groups, channels = {}, {}
+    if frame and type(frame.messageTypeList) == "table" then
+        for _, group in pairs(frame.messageTypeList) do
+            if type(group) == "string" then
+                AddUnique(groups, group)
+            end
+        end
+    end
+    if frame and type(frame.channelList) == "table" then
+        for _, channel in pairs(frame.channelList) do
+            if type(channel) == "string" then
+                AddUnique(channels, channel)
+            end
+        end
+    end
+    return groups, channels
+end
+
 ---------------------------------------------------------------------------
--- Channels and routing
+-- Channels
 ---------------------------------------------------------------------------
 
 local function NormalizeChannelName(channelName)
     channelName = Trim(channelName)
     channelName = channelName:gsub("^%d+%.%s*", "")
-
     return string.lower(channelName)
 end
 
-local function GetJoinedChannels()
+-- Joined channels in number order: { { number = 2, name = "Trade", zoneID = 2 }, ... }
+function addon:GetJoinedChannels()
     local channels = {}
-
     if not GetChannelList then
         return channels
     end
-
     local values = { GetChannelList() }
     local index = 1
-
     while index <= #values do
-        if type(values[index]) == "number" and type(values[index + 1]) == "string" then
-            AddUnique(channels, values[index + 1])
+        local number, name = values[index], values[index + 1]
+        if type(number) == "number" and type(name) == "string" then
+            local entry = { number = number, name = name }
+            if C_ChatInfo and C_ChatInfo.GetChannelInfoFromIdentifier then
+                local ok, info = pcall(C_ChatInfo.GetChannelInfoFromIdentifier, name)
+                if ok and type(info) == "table" then
+                    entry.zoneID = info.zoneChannelID
+                end
+            end
+            channels[#channels + 1] = entry
             index = index + 3
         else
             index = index + 1
         end
     end
-
     return channels
 end
 
--- "Trade" matches "Trade", "Trade - City" and "Trade (Services)", but not "Tradesmen".
-local function ChannelMatches(configuredName, channelName)
+-- "Trade" matches "Trade", "Trade - City" and "Trade (Services)", not "Tradesmen".
+local function ChannelMatches(configuredName, joined)
     local configured = NormalizeChannelName(configuredName)
-    local actual = NormalizeChannelName(channelName)
-
-    if configured == "" or actual:sub(1, #configured) ~= configured then
+    local actual = NormalizeChannelName(joined.name)
+    if configured == "" then
         return false
     end
-
-    local nextChar = actual:sub(#configured + 1, #configured + 1)
-    return nextChar == "" or not nextChar:match("[%w]")
-end
-
-local function GetNamedChannelsForTab(tab)
-    local channels = {}
-
-    for _, channelName in ipairs(tab.channels) do
-        AddUnique(channels, channelName)
-    end
-
-    if #channels == 0 then
-        return channels
-    end
-
-    for _, joined in ipairs(GetJoinedChannels()) do
-        for _, configured in ipairs(tab.channels) do
-            if ChannelMatches(configured, joined) then
-                AddUnique(channels, joined)
-                break
-            end
+    if actual:sub(1, #configured) == configured then
+        local nextChar = actual:sub(#configured + 1, #configured + 1)
+        if nextChar == "" or not nextChar:match("[%w]") then
+            return true
         end
     end
+    local zoneID = WORLD_CHANNEL_IDS[configured]
+    return zoneID ~= nil and joined.zoneID == zoneID
+end
 
-    return channels
+-- The joined channel a configured name refers to, if any.
+function addon:ResolveChannel(configuredName, joinedList)
+    for _, joined in ipairs(joinedList or self:GetJoinedChannels()) do
+        if ChannelMatches(configuredName, joined) then
+            return joined
+        end
+    end
+    return nil
+end
+
+function addon:JoinChannel(name)
+    if not JoinChannelByName then
+        return false
+    end
+    return SafeCall(JoinChannelByName, name)
 end
 
 local function GetCommunityChannels()
     local channels = {}
-
     if not (C_Club and C_Club.GetSubscribedClubs and C_Club.GetStreams and GetChannelName) then
         return channels
     end
-
     local okClubs, clubs = pcall(C_Club.GetSubscribedClubs)
-
     if not okClubs or type(clubs) ~= "table" then
         return channels
     end
-
     for _, club in ipairs(clubs) do
         local okStreams, streams = pcall(C_Club.GetStreams, club.clubId)
-
         if okStreams and type(streams) == "table" then
             for _, stream in ipairs(streams) do
                 local channelName
-
                 if ChatFrameUtil and ChatFrameUtil.GetCommunitiesChannelName then
                     channelName = ChatFrameUtil.GetCommunitiesChannelName(club.clubId, stream.streamId)
                 else
                     channelName = ("Community:%s:%s"):format(tostring(club.clubId), tostring(stream.streamId))
                 end
-
-                -- Only streams that are joined as chat channels can be routed.
                 local channelID = GetChannelName(channelName)
-
                 if type(channelID) == "number" and channelID > 0 then
                     AddUnique(channels, channelName)
                 end
             end
         end
     end
-
     return channels
 end
 
-local function GroupExists(group)
-    return type(ChatTypeGroup) ~= "table" or ChatTypeGroup[group] ~= nil
+addon.GetCommunityChannels = GetCommunityChannels
+
+---------------------------------------------------------------------------
+-- Syncing a window with its tab
+---------------------------------------------------------------------------
+
+-- Adds and removes only the groups and channels the addon manages, so other
+-- settings on the window (errors, AFK notices...) stay as they are.
+local function SyncFrame(frame, tab, joinedList, communityList, knownChannels)
+    local wantGroups = {}
+    for _, group in ipairs(tab.groups) do
+        wantGroups[group] = true
+    end
+
+    local wantChannels = {}
+    for _, configured in ipairs(tab.channels) do
+        local joined = addon:ResolveChannel(configured, joinedList)
+        if joined then
+            wantChannels[Lower(joined.name)] = joined.name
+        end
+    end
+    if next(wantChannels) then
+        wantGroups.CHANNEL = true
+    end
+    if tab.communities then
+        wantGroups.COMMUNITIES_CHANNEL = true
+        for _, channelName in ipairs(communityList) do
+            wantChannels[Lower(channelName)] = channelName
+        end
+    end
+
+    for _, group in ipairs(MANAGED_GROUPS) do
+        if GroupExists(group) then
+            local has = FrameHas(frame, "ContainsMessageGroup", group)
+            if wantGroups[group] and not has then
+                FrameCall(frame, "AddMessageGroup", group)
+            elseif not wantGroups[group] and has then
+                FrameCall(frame, "RemoveMessageGroup", group)
+            end
+        end
+    end
+
+    for lowered, channelName in pairs(knownChannels) do
+        local has = FrameHas(frame, "ContainsChannel", channelName)
+        if wantChannels[lowered] and not has then
+            FrameCall(frame, "AddChannel", channelName)
+        elseif not wantChannels[lowered] and has then
+            FrameCall(frame, "RemoveChannel", channelName)
+        end
+    end
 end
 
-addon.GroupExists = GroupExists
+-- Takes over the main tab exactly as it is now.
+local function AdoptMain(profile)
+    local main = profile.tabs.main
+    if not main.adopt then
+        return
+    end
+    local groups, channels = ReadFrameFilters(MainFrame())
+    main.groups = {}
+    main.communities = false
+    for _, group in ipairs(groups) do
+        if group == "COMMUNITIES_CHANNEL" then
+            main.communities = true
+        elseif group ~= "CHANNEL" and IndexOf(MANAGED_GROUPS, group) then
+            main.groups[#main.groups + 1] = group
+        end
+    end
+    main.channels = {}
+    for _, channel in ipairs(channels) do
+        if not channel:match("^Community:") then
+            AddUnique(main.channels, channel)
+        end
+    end
+    main.adopt = nil
+end
 
--- Adds a tab's message groups and channels to its window (without removing
--- anything) and records what was routed.
-local function RouteTab(frame, tab, routed)
-    for _, group in ipairs(tab.groups) do
-        if GroupExists(group) then
-            if not FrameHas(frame, "ContainsMessageGroup", group) then
+-- Turns chat windows the player made before into custom tabs, once per character.
+local function AdoptExistingWindows(profile)
+    if charDB.adopted then
+        return 0
+    end
+    local adopted = 0
+    for id = NumReservedWindows() + 1, NumChatWindows() do
+        local frame = _G["ChatFrame" .. id]
+        local name = GetWindowName(id)
+        if frame and name ~= "" and IsWindowActive(id) and not IsReservedFrame(frame) and not IsOwnedByOtherTab(frame, nil) then
+            local taken = false
+            for _, tab in pairs(profile.tabs) do
+                if Lower(tab.name) == Lower(name) then
+                    taken = true
+                    break
+                end
+            end
+            if not taken and #profile.tabOrder < MAX_TABS then
+                local key
+                repeat
+                    key = "custom" .. profile.nextCustomId
+                    profile.nextCustomId = profile.nextCustomId + 1
+                until not profile.tabs[key]
+                local groups, channels = ReadFrameFilters(frame)
+                local tab = { enabled = true, name = name, groups = {}, channels = {} }
+                for _, group in ipairs(groups) do
+                    if group == "COMMUNITIES_CHANNEL" then
+                        tab.communities = true
+                    elseif group ~= "CHANNEL" and IndexOf(MANAGED_GROUPS, group) then
+                        tab.groups[#tab.groups + 1] = group
+                    end
+                end
+                for _, channel in ipairs(channels) do
+                    if not channel:match("^Community:") then
+                        AddUnique(tab.channels, channel)
+                    end
+                end
+                FixTab(key, tab)
+                profile.tabs[key] = tab
+                profile.tabOrder[#profile.tabOrder + 1] = key
+                SetOwnedFrame(key, frame, name)
+                adopted = adopted + 1
+            end
+        end
+    end
+    charDB.adopted = true
+    return adopted
+end
+
+---------------------------------------------------------------------------
+-- Combat Log and whispers
+---------------------------------------------------------------------------
+
+local function IsCombatLogShown()
+    local frame = CombatLogFrame()
+    return frame and IsWindowActive(frame:GetID()) or false
+end
+
+addon.IsCombatLogShown = IsCombatLogShown
+
+local function SyncCombatLog(profile)
+    local frame = CombatLogFrame()
+    if not frame or not FCF_Close then
+        return
+    end
+    local state = charDB.combatLog
+
+    if profile.active and profile.hideCombatLog then
+        if IsCombatLogShown() then
+            -- Remember what it showed so showing it again restores it.
+            state.groups, state.channels = ReadFrameFilters(frame)
+            if FCFDock_GetSelectedWindow and FCFDock_SelectWindow and GENERAL_CHAT_DOCK then
+                local ok, selected = pcall(FCFDock_GetSelectedWindow, GENERAL_CHAT_DOCK)
+                if ok and selected == frame then
+                    SafeCall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, MainFrame())
+                end
+            end
+            SafeCall(FCF_Close, frame)
+        end
+        state.hidden = true
+    elseif state.hidden then
+        if not IsCombatLogShown() and FCF_DockFrame then
+            SafeCall(FCF_DockFrame, frame, 2)
+            for _, group in ipairs(state.groups or {}) do
                 FrameCall(frame, "AddMessageGroup", group)
             end
-
-            routed.groups[group] = true
-        end
-    end
-
-    local channels = GetNamedChannelsForTab(tab)
-
-    if #channels > 0 and not FrameHas(frame, "ContainsMessageGroup", "CHANNEL") then
-        FrameCall(frame, "AddMessageGroup", "CHANNEL")
-    end
-
-    if IndexOf(tab.groups, "COMMUNITIES_CHANNEL") then
-        for _, channelName in ipairs(GetCommunityChannels()) do
-            AddUnique(channels, channelName)
-        end
-    end
-
-    for _, channelName in ipairs(channels) do
-        if not FrameHas(frame, "ContainsChannel", channelName) then
-            FrameCall(frame, "AddChannel", channelName)
-        end
-
-        routed.channels[channelName] = true
-    end
-end
-
--- Removes routed groups/channels from the main chat window, and puts back
--- anything this addon removed earlier that is no longer routed elsewhere.
--- Pass nil to restore everything.
-local function UpdateMainTab(routed)
-    local main = DEFAULT_CHAT_FRAME or ChatFrame1
-
-    if not main or not charDB then
-        return
-    end
-
-    local removed = charDB.mainRemoved
-    routed = routed or { groups = {}, channels = {} }
-
-    for group in pairs(removed.groups) do
-        if not routed.groups[group] then
-            FrameCall(main, "AddMessageGroup", group)
-            removed.groups[group] = nil
-        end
-    end
-
-    for channelName in pairs(removed.channels) do
-        if not routed.channels[channelName] then
-            FrameCall(main, "AddChannel", channelName)
-            removed.channels[channelName] = nil
-        end
-    end
-
-    for group in pairs(routed.groups) do
-        -- CHANNEL covers every channel, so it is never removed as a whole;
-        -- individual channels are removed below instead.
-        if group ~= "CHANNEL" and not removed.groups[group] and FrameHas(main, "ContainsMessageGroup", group) then
-            FrameCall(main, "RemoveMessageGroup", group)
-            removed.groups[group] = true
-        end
-    end
-
-    for channelName in pairs(routed.channels) do
-        if not removed.channels[channelName] and FrameHas(main, "ContainsChannel", channelName) then
-            FrameCall(main, "RemoveChannel", channelName)
-            removed.channels[channelName] = true
-        end
-    end
-end
-
-function addon:RestoreMainTab()
-    UpdateMainTab(nil)
-end
-
-local function IsChannelJoined(channelName)
-    if not GetChannelName then
-        return false
-    end
-
-    local channelID, joinedName = GetChannelName(channelName)
-
-    return (type(channelID) == "number" and channelID > 0)
-        or (type(joinedName) == "string" and joinedName ~= "")
-end
-
-local function RequestChannelJoins(channels)
-    local requested, alreadyJoined, failed = 0, 0, 0
-
-    if not JoinChannelByName then
-        return requested, alreadyJoined, #channels
-    end
-
-    for _, channelName in ipairs(channels) do
-        if IsChannelJoined(channelName) then
-            alreadyJoined = alreadyJoined + 1
-        elseif SafeCall(JoinChannelByName, channelName) then
-            requested = requested + 1
-        else
-            failed = failed + 1
-        end
-    end
-
-    return requested, alreadyJoined, failed
-end
-
-local function GetEnabledNamedChannels()
-    local channels = {}
-
-    for _, key in ipairs(db.tabOrder) do
-        local tab = db.tabs[key]
-
-        if tab.enabled then
-            for _, channelName in ipairs(tab.channels) do
-                AddUnique(channels, channelName)
+            for _, channel in ipairs(state.channels or {}) do
+                FrameCall(frame, "AddChannel", channel)
             end
         end
+        state.hidden = false
     end
-
-    return channels
 end
 
-function addon:JoinSelectedChannels()
-    local channels = GetEnabledNamedChannels()
-
-    if #channels == 0 then
-        Print("no enabled tabs list named channels.", true)
+local function SyncWhisperMode(profile)
+    if not SetCVar or not GetCVar then
         return
     end
-
-    if not JoinChannelByName then
-        Print("channel joining is unavailable.", true)
-        return
+    local wanted = profile.whispers == "person" and "popout" or "inline"
+    if GetCVar("whisperMode") ~= wanted then
+        SafeCall(SetCVar, "whisperMode", wanted)
     end
-
-    local requested, alreadyJoined, failed = RequestChannelJoins(channels)
-    local parts = {}
-
-    if requested > 0 then
-        parts[#parts + 1] = "requested " .. requested
-    end
-
-    if alreadyJoined > 0 then
-        parts[#parts + 1] = alreadyJoined .. " already joined"
-    end
-
-    if failed > 0 then
-        parts[#parts + 1] = failed .. " failed"
-    end
-
-    if #parts == 0 then
-        parts[1] = "nothing to join"
-    end
-
-    Print("channels: " .. table.concat(parts, "; ") .. ".", true)
 end
 
 ---------------------------------------------------------------------------
@@ -996,142 +1186,159 @@ function addon:GetFontOption(key)
             return option
         end
     end
-
     return self.FONT_OPTIONS[1]
 end
 
-local function ApplyFrameAppearance(frame)
-    local appearance = db.appearance
+local function ApplyFrameAppearance(frame, appearance)
     local background = appearance.background
-    local frameID = frame:GetID()
-    local r = Clamp(background.r, 0, 1)
-    local g = Clamp(background.g, 0, 1)
-    local b = Clamp(background.b, 0, 1)
+    local r, g, b = Clamp(background.r, 0, 1), Clamp(background.g, 0, 1), Clamp(background.b, 0, 1)
     local alpha = Clamp(background.alpha, 0, 1)
     local fontSize = Clamp(appearance.fontSize, 8, 24)
     local fontFile = addon:GetFontOption(appearance.fontKey).file
+    local frameID = frame:GetID()
 
     if FCF_SetWindowColor then
         SafeCall(FCF_SetWindowColor, frame, r, g, b)
     elseif SetChatWindowColor then
         SafeCall(SetChatWindowColor, frameID, r, g, b)
     end
-
     if FCF_SetWindowAlpha then
         SafeCall(FCF_SetWindowAlpha, frame, alpha)
     elseif SetChatWindowAlpha then
         SafeCall(SetChatWindowAlpha, frameID, alpha)
     end
-
     if FCF_SetChatWindowFontSize then
         SafeCall(FCF_SetChatWindowFontSize, nil, frame, fontSize)
     elseif SetChatWindowSize then
         SafeCall(SetChatWindowSize, frameID, fontSize)
     end
 
-    -- WoW saves the font size but not the face, so the face is re-applied at
+    -- WoW saves the font size but not the face, so the face is set again at
     -- every login and whenever a chat window opens.
     local ok, _, _, fontFlags = FrameCall(frame, "GetFont")
     FrameCall(frame, "SetFont", fontFile, fontSize, (ok and fontFlags) or "")
 end
 
 local function ApplyAppearance()
-    if not db or not db.enabled or not db.appearance.enabled then
+    local profile = db and P()
+    if not profile or not profile.active or not profile.appearance.enabled then
         return 0
     end
-
     local styled = 0
-
     for _, frame in ipairs(GetStylableFrames()) do
-        ApplyFrameAppearance(frame)
+        ApplyFrameAppearance(frame, profile.appearance)
         styled = styled + 1
     end
-
     return styled
 end
 
 function addon:ApplyVisuals()
-    return ApplyAppearance()
+    local styled = ApplyAppearance()
+    if self.OnVisualsChanged then
+        self:OnVisualsChanged()
+    end
+    return styled
 end
 
 ---------------------------------------------------------------------------
 -- Apply
 ---------------------------------------------------------------------------
 
-local function QueueAfterCombat(verbose, light)
+local function QueueAfterCombat(verbose, light, reorder)
     if not pendingApply then
-        pendingApply = { verbose = false, light = true }
+        pendingApply = { verbose = false, light = true, reorder = false }
     end
-
     pendingApply.verbose = pendingApply.verbose or verbose
     pendingApply.light = pendingApply.light and light
-
+    pendingApply.reorder = pendingApply.reorder or reorder
     eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 end
 
 -- verbose: print a summary.
--- light: only add newly available channels to existing tabs (used when
--- channels change); don't create, close, clear, dock or restyle anything.
-function addon:Apply(verbose, light)
+-- light: only add newly available channels; don't create, close or restyle.
+-- reorder: put the docked tabs back in the configured order.
+function addon:Apply(verbose, light, reorder)
     if not db then
         return nil
     end
+    local profile = P()
 
-    if not db.enabled then
-        UpdateMainTab(nil)
-
+    if not profile.active then
+        SyncCombatLog(profile)
         if verbose then
-            Print("disabled. Type " .. COMMAND .. " enable to turn it back on.", true)
+            Print("off. Type " .. COMMAND .. " to turn it back on in the settings.")
         end
-
+        if self.OnApplied then
+            self:OnApplied(nil)
+        end
         return nil
     end
 
     if InCombatLockdown and InCombatLockdown() then
-        QueueAfterCombat(verbose, light)
-
-        if verbose then
-            Print("in combat; tabs will be updated when combat ends.", true)
+        QueueAfterCombat(verbose, light, reorder)
+        if self.OnApplied then
+            self:OnApplied(nil, true)
         end
-
         return nil
     end
 
-    local result = { configured = 0, missing = 0, removed = 0, styled = 0, missingNames = {} }
-    local routed = { groups = {}, channels = {} }
+    local result = { configured = 0, missing = 0, closed = 0, missingNames = {}, adopted = 0 }
     local managedFrames = {}
+    local createdAny = false
 
     if not light then
+        AdoptMain(profile)
+        result.adopted = AdoptExistingWindows(profile)
+
         if db.legacyRaidTabName then
-            result.removed = result.removed + CloseFramesNamed(db.legacyRaidTabName)
+            for _, frame in ipairs(FindFramesByName(db.legacyRaidTabName)) do
+                if CloseChatFrame(frame) then
+                    result.closed = result.closed + 1
+                end
+            end
             db.legacyRaidTabName = nil
         end
 
-        -- Windows that belonged to tabs that have since been deleted.
         for key in pairs(charDB.owned) do
-            if not db.tabs[key] then
-                result.removed = result.removed + CloseOwnedFrame(key)
+            if not profile.tabs[key] then
+                result.closed = result.closed + CloseOwnedFrame(key)
             end
         end
+
+        SyncWhisperMode(profile)
+        SyncCombatLog(profile)
     end
 
-    for _, key in ipairs(db.tabOrder) do
-        local tab = db.tabs[key]
+    local joinedList = self:GetJoinedChannels()
+    local communityList = GetCommunityChannels()
 
+    -- Channels any window may need touching: everything joined, plus every
+    -- channel a tab names, plus community streams.
+    local knownChannels = {}
+    for _, joined in ipairs(joinedList) do
+        knownChannels[Lower(joined.name)] = joined.name
+    end
+    for _, channelName in ipairs(communityList) do
+        knownChannels[Lower(channelName)] = channelName
+    end
+
+    local main = profile.tabs.main
+    if main.name and main.name ~= "" and GetWindowName(MainFrame():GetID()) ~= main.name and FCF_SetWindowName then
+        SafeCall(FCF_SetWindowName, MainFrame(), main.name)
+    end
+    SyncFrame(MainFrame(), main, joinedList, communityList, knownChannels)
+
+    for _, key in ipairs(profile.tabOrder) do
+        local tab = profile.tabs[key]
         if tab.enabled then
             local frame, created, duplicatesClosed = EnsureChatFrame(key, tab, light)
-            result.removed = result.removed + duplicatesClosed
-
+            result.closed = result.closed + duplicatesClosed
             if frame then
-                if not light and (created or db.clearManagedFilters) then
+                if created then
                     ClearFrameFilters(frame)
+                    createdAny = true
                 end
-
-                if db.autoJoinChannels and not light then
-                    RequestChannelJoins(tab.channels)
-                end
-
-                RouteTab(frame, tab, routed)
+                SyncFrame(frame, tab, joinedList, communityList, knownChannels)
                 managedFrames[#managedFrames + 1] = frame
                 result.configured = result.configured + 1
             elseif not light then
@@ -1139,15 +1346,13 @@ function addon:Apply(verbose, light)
                 result.missingNames[#result.missingNames + 1] = tab.name
             end
         elseif not light then
-            result.removed = result.removed + CloseOwnedFrame(key)
+            result.closed = result.closed + CloseOwnedFrame(key)
         end
     end
 
-    if not light and db.dockTabs then
+    if not light and (reorder or createdAny) then
         OrderDock(managedFrames)
     end
-
-    UpdateMainTab(db.removeFromMainTab and routed or nil)
 
     if not light then
         result.styled = ApplyAppearance()
@@ -1155,157 +1360,136 @@ function addon:Apply(verbose, light)
     end
 
     if verbose then
-        local message = "configured " .. result.configured .. " tab" .. (result.configured == 1 and "" or "s")
-
-        if result.removed > 0 then
-            message = message .. "; closed " .. result.removed
+        local message = "updated " .. (result.configured + 1) .. " tabs"
+        if result.closed > 0 then
+            message = message .. ", closed " .. result.closed
         end
-
-        if result.styled > 0 then
-            message = message .. "; styled " .. result.styled
-        end
-
         if result.missing > 0 then
-            message = message .. "; couldn't create " .. table.concat(result.missingNames, ", ")
-                .. " (the chat window limit is probably full)"
+            message = message .. ". Couldn't open " .. table.concat(result.missingNames, ", ")
+                .. ": WoW allows " .. NumChatWindows() .. " chat windows"
         end
-
-        Print(message .. ".", true)
+        Print(message .. ".")
     end
 
-    if not light and self.OnApplied then
+    if self.OnApplied then
         self:OnApplied(result)
     end
-
     return result
 end
 
 ---------------------------------------------------------------------------
--- Tab management (used by the options panel and slash commands)
+-- Tab editing (used by the settings window and slash commands)
 ---------------------------------------------------------------------------
 
 function addon:GetTabOrder()
-    return db.tabOrder
+    return P().tabOrder
 end
 
 function addon:GetTab(key)
-    return db.tabs[key]
+    return P().tabs[key]
 end
 
-function addon:IsBuiltinTab(key)
+function addon:IsDefaultTab(key)
     return DEFAULT_TABS[key] ~= nil
+end
+
+function addon:TabKind(key)
+    if key == "main" then
+        return "main"
+    elseif DEFAULT_TABS[key] then
+        return "default"
+    end
+    return "custom"
+end
+
+-- The name the tab shows in the game. The main tab keeps Blizzard's name
+-- unless the player renamed it here.
+function addon:GetTabName(key)
+    local tab = self:GetTab(key)
+    if key == "main" and (not tab.name or tab.name == "") then
+        local name = GetWindowName(1)
+        return name ~= "" and name or (GENERAL or "General")
+    end
+    return tab.name
 end
 
 function addon:FindTabKey(query)
     local wanted = Lower(query)
-
     if wanted == "local" then
         wanted = "localchannels"
     end
-
-    for _, key in ipairs(db.tabOrder) do
-        if Lower(key) == wanted or Lower(db.tabs[key].name) == wanted then
+    if wanted == "main" or Lower(self:GetTabName("main")) == wanted then
+        return "main"
+    end
+    for _, key in ipairs(P().tabOrder) do
+        if Lower(key) == wanted or Lower(P().tabs[key].name) == wanted then
             return key
         end
     end
-
     return nil
 end
 
 function addon:SetTabEnabled(key, enabled)
-    local tab = db.tabs[key]
-
-    if tab then
+    local tab = self:GetTab(key)
+    if tab and key ~= "main" then
         tab.enabled = enabled and true or false
     end
 end
 
 function addon:ValidateTabName(key, name)
     name = Trim(name)
-
     if name == "" then
-        return nil, "The name can't be empty."
+        return nil, "Give the tab a name."
     end
-
     if #name > 30 then
-        return nil, "The name must be 30 characters or fewer."
+        return nil, "Names can be up to 30 characters."
     end
-
-    for otherKey, tab in pairs(db.tabs) do
-        if otherKey ~= key and Lower(tab.name) == Lower(name) then
-            return nil, "Another tab already uses that name."
+    for otherKey in pairs(P().tabs) do
+        if otherKey ~= key and Lower(self:GetTabName(otherKey)) == Lower(name) then
+            return nil, "You already have a tab called " .. name .. "."
         end
     end
-
-    for id = 1, NumReservedWindows() do
-        if Lower(GetWindowName(id)) == Lower(name) then
-            return nil, "That name belongs to a built-in chat window."
-        end
+    local combatLogName = GetWindowName(2)
+    if Lower(name) == Lower(combatLogName ~= "" and combatLogName or (COMBAT_LOG or "Combat Log")) then
+        return nil, "The Combat Log already uses that name."
     end
-
     return name
 end
 
 function addon:RenameTab(key, name)
-    local tab = db.tabs[key]
-
+    local tab = self:GetTab(key)
     if not tab then
-        return false, "Unknown tab."
+        return false, "That tab doesn't exist anymore."
     end
-
     local validName, err = self:ValidateTabName(key, name)
-
     if not validName then
         return false, err
     end
-
     tab.name = validName
     return true
 end
 
-function addon:SetTabChannels(key, text)
-    local tab = db.tabs[key]
-
-    if not tab then
-        return
-    end
-
-    local channels = {}
-
-    for part in tostring(text or ""):gmatch("[^,]+") do
-        AddUnique(channels, part)
-    end
-
-    tab.channels = channels
-end
-
 function addon:TabHasMessageType(key, messageType)
-    local tab = db.tabs[key]
-    local anyAvailable = false
-
+    local tab = self:GetTab(key)
+    local any = false
     for _, group in ipairs(messageType.groups) do
         if GroupExists(group) then
-            anyAvailable = true
-
+            any = true
             if not IndexOf(tab.groups, group) then
                 return false
             end
         end
     end
-
-    return anyAvailable
+    return any
 end
 
 function addon:SetTabMessageType(key, messageType, enabled)
-    local tab = db.tabs[key]
-
+    local tab = self:GetTab(key)
     if not tab then
         return
     end
-
     for _, group in ipairs(messageType.groups) do
         local index = IndexOf(tab.groups, group)
-
         if enabled and not index and GroupExists(group) then
             tab.groups[#tab.groups + 1] = group
         elseif not enabled and index then
@@ -1314,82 +1498,192 @@ function addon:SetTabMessageType(key, messageType, enabled)
     end
 end
 
+function addon:ClearTabMessages(key)
+    local tab = self:GetTab(key)
+    if tab then
+        tab.groups = {}
+    end
+end
+
+function addon:TabHasChannel(key, name)
+    local tab = self:GetTab(key)
+    return tab and IndexOfInsensitive(tab.channels, name) ~= nil
+end
+
+-- The tab's configured channel that refers to this joined channel, if any.
+function addon:TabChannelFor(key, joined)
+    local tab = self:GetTab(key)
+    for _, configured in ipairs(tab.channels) do
+        if ChannelMatches(configured, joined) then
+            return configured
+        end
+    end
+    return nil
+end
+
+function addon:SetTabChannel(key, name, enabled)
+    local tab = self:GetTab(key)
+    if not tab then
+        return
+    end
+    local index = IndexOfInsensitive(tab.channels, name)
+    if enabled and not index then
+        tab.channels[#tab.channels + 1] = Trim(name)
+    elseif not enabled and index then
+        table.remove(tab.channels, index)
+    end
+end
+
+function addon:SetTabCommunities(key, enabled)
+    local tab = self:GetTab(key)
+    if tab then
+        tab.communities = enabled and true or false
+    end
+end
+
+-- Names of other enabled tabs that also show a message type / channel / communities.
+function addon:TabsShowing(kind, value, exceptKey)
+    local names = {}
+    local function check(key)
+        local tab = P().tabs[key]
+        if key == exceptKey or not tab.enabled then
+            return
+        end
+        local hit = false
+        if kind == "type" then
+            hit = self:TabHasMessageType(key, value)
+        elseif kind == "channel" then
+            hit = self:TabChannelFor(key, value) ~= nil
+        elseif kind == "communities" then
+            hit = tab.communities
+        end
+        if hit then
+            names[#names + 1] = self:GetTabName(key)
+        end
+    end
+    check("main")
+    for _, key in ipairs(P().tabOrder) do
+        check(key)
+    end
+    return names
+end
+
 function addon:MoveTab(key, delta)
-    local order = db.tabOrder
+    local order = P().tabOrder
     local index = IndexOf(order, key)
     local target = index and (index + delta)
-
     if not index or target < 1 or target > #order then
         return false
     end
-
     order[index], order[target] = order[target], order[index]
     return true
 end
 
-function addon:CreateCustomTab()
-    if #db.tabOrder >= MAX_TABS then
-        return nil, "You can have at most " .. MAX_TABS .. " tabs."
+function addon:SetTabPosition(key, position)
+    local order = P().tabOrder
+    local index = IndexOf(order, key)
+    if not index then
+        return false
     end
+    table.remove(order, index)
+    position = Clamp(position, 1, #order + 1)
+    table.insert(order, position, key)
+    return true
+end
 
-    local key
-
-    repeat
-        key = "custom" .. db.nextCustomId
-        db.nextCustomId = db.nextCustomId + 1
-    until not db.tabs[key]
-
-    local name = "New tab"
-    local suffix = 1
-
-    while not self:ValidateTabName(key, name) do
+local function UniqueName(base)
+    local name, suffix = base, 1
+    while not addon:ValidateTabName(nil, name) do
         suffix = suffix + 1
-        name = "New tab " .. suffix
+        name = base .. " " .. suffix
     end
+    return name
+end
 
-    db.tabs[key] = { enabled = false, name = name, groups = {}, channels = {} }
-    db.tabOrder[#db.tabOrder + 1] = key
+-- source: an existing tab to duplicate. template: an entry of TAB_TEMPLATES.
+function addon:CreateCustomTab(source, template)
+    local profile = P()
+    if #profile.tabOrder >= MAX_TABS then
+        return nil, "You have " .. MAX_TABS .. " tabs, the most allowed. Delete one first."
+    end
+    local key
+    repeat
+        key = "custom" .. profile.nextCustomId
+        profile.nextCustomId = profile.nextCustomId + 1
+    until not profile.tabs[key]
 
+    local tab
+    if source then
+        tab = DeepCopy(source)
+        tab.name = UniqueName(Trim(source.name or "Tab") .. " Copy")
+        tab.adopt = nil
+        tab.enabled = true
+    elseif template then
+        tab = {
+            enabled = true,
+            name = UniqueName(template.name),
+            groups = DeepCopy(template.groups or {}),
+            channels = DeepCopy(template.channels or {}),
+            communities = template.communities,
+        }
+    else
+        tab = { enabled = true, name = UniqueName("New Tab"), groups = {}, channels = {} }
+    end
+    FixTab(key, tab)
+    profile.tabs[key] = tab
+
+    local position = #profile.tabOrder + 1
+    if source then
+        for index, otherKey in ipairs(profile.tabOrder) do
+            if profile.tabs[otherKey] == source then
+                position = index + 1
+            end
+        end
+    end
+    table.insert(profile.tabOrder, position, key)
     return key
 end
 
 function addon:DeleteTab(key)
-    if self:IsBuiltinTab(key) or not db.tabs[key] then
+    if self:TabKind(key) ~= "custom" or not P().tabs[key] then
         return false
     end
-
     CloseOwnedFrame(key)
-    db.tabs[key] = nil
-
-    local index = IndexOf(db.tabOrder, key)
-
+    P().tabs[key] = nil
+    local index = IndexOf(P().tabOrder, key)
     if index then
-        table.remove(db.tabOrder, index)
+        table.remove(P().tabOrder, index)
     end
-
     return true
 end
 
 function addon:RestoreDefaultTabs()
-    for key in pairs(db.tabs) do
-        if not self:IsBuiltinTab(key) then
+    local profile = P()
+    for key in pairs(profile.tabs) do
+        if self:TabKind(key) == "custom" then
             CloseOwnedFrame(key)
-            db.tabs[key] = nil
         end
     end
-
-    for key, defaults in pairs(DEFAULT_TABS) do
-        db.tabs[key] = NewTab(defaults)
-    end
-
-    db.tabOrder = DeepCopy(DEFAULT_TAB_ORDER)
+    profile.tabs = DefaultTabs()
+    profile.tabOrder = DeepCopy(DEFAULT_TAB_ORDER)
 end
 
-function addon:ResetAll()
-    ChatTabsOrganizerDB = {}
-    db = ChatTabsOrganizerDB
-    self.db = db
-    EnsureStructure()
+function addon:ResetAppearance()
+    P().appearance = DefaultAppearance()
+end
+
+-- How many of the chat window slots are in use, split into reserved
+-- (main tab, Combat Log...) and the rest.
+function addon:GetWindowUsage()
+    local reserved, used = 0, 0
+    for id = 1, NumChatWindows() do
+        if id <= NumReservedWindows() then
+            reserved = reserved + 1
+        elseif IsWindowActive(id) then
+            used = used + 1
+        end
+    end
+    return reserved, used, NumChatWindows()
 end
 
 ---------------------------------------------------------------------------
@@ -1397,73 +1691,47 @@ end
 ---------------------------------------------------------------------------
 
 local function PrintHelp()
-    Print("commands:", true)
-    Print(COMMAND .. " options - open settings.", true)
-    Print(COMMAND .. " tabs - open the tab editor.", true)
-    Print(COMMAND .. " apply - update chat tabs now.", true)
-    Print(COMMAND .. " list - list managed tabs.", true)
-    Print(COMMAND .. " tab <name> on|off - turn a tab on or off.", true)
-    Print(COMMAND .. " join - join named channels used by enabled tabs.", true)
-    Print(COMMAND .. " enable | disable - turn the addon on or off.", true)
-    Print(COMMAND .. " reset - restore all default settings.", true)
-end
-
-local function PrintTabList()
-    for index, key in ipairs(db.tabOrder) do
-        local tab = db.tabs[key]
-        local state = tab.enabled and "|cff33ff99on|r" or "|cff999999off|r"
-        Print(index .. ". " .. tab.name .. " - " .. state, true)
-    end
+    Print(COMMAND .. " - open settings")
+    Print(COMMAND .. " apply - update your chat tabs now")
+    Print(COMMAND .. " tab <name> on|off - turn a tab on or off")
+    Print(COMMAND .. " reset - reset this character's profile")
 end
 
 local function HandleSlashCommand(message)
     local command = Lower(message)
 
-    if command == "" or command == "help" then
+    if command == "" or command == "options" or command == "settings" or command == "config" then
+        addon:OpenWindow()
+    elseif command == "help" then
         PrintHelp()
-    elseif command == "options" or command == "config" or command == "settings" then
-        addon:OpenOptions()
-    elseif command == "tabs" or command == "edit" then
-        addon:OpenOptions(true)
     elseif command == "apply" then
-        addon:Apply(true)
+        addon:Apply(true, false, true)
     elseif command == "list" then
-        PrintTabList()
-    elseif command == "join" then
-        addon:JoinSelectedChannels()
-    elseif command == "enable" then
-        db.enabled = true
+        Print("main tab: " .. addon:GetTabName("main"))
+        for index, key in ipairs(P().tabOrder) do
+            local tab = P().tabs[key]
+            Print(index .. ". " .. tab.name .. (tab.enabled and "" or " (off)"))
+        end
+    elseif command == "enable" or command == "disable" then
+        P().active = command == "enable"
         addon:Apply(true)
-    elseif command == "disable" then
-        db.enabled = false
-        UpdateMainTab(nil)
-        Print("disabled. Your chat windows were left as they are.", true)
     elseif command == "reset" then
-        addon:ResetAll()
-        addon:Apply(true)
-        Print("settings reset.", true)
+        addon:ResetProfile()
+        Print("profile reset.")
     else
         local query, state = command:match("^tab%s+(.-)%s+(%a+)$")
-
         if query and (state == "on" or state == "off") then
             local key = addon:FindTabKey(query)
-
-            if key then
+            if key and key ~= "main" then
                 addon:SetTabEnabled(key, state == "on")
                 addon:Apply(false)
-                Print(db.tabs[key].name .. " tab " .. state .. ".", true)
-
-                if addon.RefreshOptions then
-                    addon:RefreshOptions()
-                end
+                Print(P().tabs[key].name .. " " .. state .. ".")
             else
-                Print("no tab named \"" .. query .. "\". Type " .. COMMAND .. " list.", true)
+                Print("no tab called " .. query .. ". Type " .. COMMAND .. " list.")
             end
-
             return
         end
-
-        Print("unknown command. Type " .. COMMAND .. " help.", true)
+        Print("unknown command. Type " .. COMMAND .. " help.")
     end
 end
 
@@ -1473,29 +1741,17 @@ end
 
 local function OnLoginApply()
     loginApplied = true
-
-    if not db.enabled then
-        return
-    end
-
-    if db.autoApply then
-        addon:Apply(false)
-    else
-        ApplyAppearance()
-    end
+    addon:Apply(false)
 end
 
 local function ScheduleChannelRefresh()
     if channelRefreshQueued or not loginApplied or not C_Timer then
         return
     end
-
     channelRefreshQueued = true
-
     C_Timer.After(CHANNEL_REFRESH_DELAY, function()
         channelRefreshQueued = false
-
-        if db.enabled and db.autoApply then
+        if P().active then
             addon:Apply(false, true)
         end
     end)
@@ -1513,11 +1769,9 @@ function addon:OnAddonLoaded()
     if type(ChatTabsOrganizerDB) ~= "table" then
         ChatTabsOrganizerDB = {}
     end
-
     if type(ChatTabsOrganizerCharDB) ~= "table" then
         ChatTabsOrganizerCharDB = {}
     end
-
     db = ChatTabsOrganizerDB
     charDB = ChatTabsOrganizerCharDB
     self.db = db
@@ -1526,11 +1780,10 @@ function addon:OnAddonLoaded()
     EnsureStructure()
     EnsureCharStructure()
 
-    if self.RegisterOptions then
-        local ok, err = pcall(self.RegisterOptions, self)
-
+    if self.RegisterSettingsEntry then
+        local ok, err = pcall(self.RegisterSettingsEntry, self)
         if not ok then
-            Print("couldn't build the settings page: " .. tostring(err), true)
+            Print("couldn't add the settings entry (" .. tostring(err) .. "). Type " .. COMMAND .. " to open settings.")
         end
     end
 
@@ -1538,15 +1791,31 @@ function addon:OnAddonLoaded()
         if FCF_OpenTemporaryWindow then
             hooksecurefunc("FCF_OpenTemporaryWindow", RestyleSoon)
         end
-
         if FCF_OpenNewWindow then
             hooksecurefunc("FCF_OpenNewWindow", RestyleSoon)
+        end
+        -- "Reset Chat Windows" and /resetchat bring the Combat Log back.
+        if FCF_ResetChatWindows then
+            hooksecurefunc("FCF_ResetChatWindows", function()
+                charDB.combatLog.hidden = false
+                charDB.owned = {}
+                if C_Timer then
+                    C_Timer.After(0.5, function()
+                        addon:Apply(false, false, true)
+                    end)
+                end
+            end)
         end
     end
 
     SLASH_CHATTABSORGANIZER1 = COMMAND
     SLASH_CHATTABSORGANIZER2 = "/chattabs"
     SlashCmdList.CHATTABSORGANIZER = HandleSlashCommand
+end
+
+-- Addon Compartment (the addons button by the minimap).
+function ChatTabsOrganizer_OnCompartmentClick()
+    addon:OpenWindow()
 end
 
 eventFrame:RegisterEvent("ADDON_LOADED")
@@ -1560,7 +1829,6 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
         local isInitialLogin, isReloadingUi = ...
-
         if isInitialLogin or isReloadingUi then
             if C_Timer then
                 C_Timer.After(LOGIN_APPLY_DELAY, OnLoginApply)
@@ -1570,14 +1838,15 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         end
     elseif event == "CHANNEL_UI_UPDATE" then
         ScheduleChannelRefresh()
+        if addon.OnChannelsChanged then
+            addon:OnChannelsChanged()
+        end
     elseif event == "PLAYER_REGEN_ENABLED" then
         self:UnregisterEvent("PLAYER_REGEN_ENABLED")
-
         local pending = pendingApply
         pendingApply = nil
-
         if pending then
-            addon:Apply(pending.verbose, pending.light)
+            addon:Apply(pending.verbose, pending.light, pending.reorder)
         end
     end
 end)

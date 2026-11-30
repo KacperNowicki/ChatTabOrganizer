@@ -1,10 +1,17 @@
 ## Interface: 120105, 16001
 ## Title: Chat Tabs Organizer
-## Notes: Create focused chat tabs and apply live visual settings to all chat windows.
+## Notes: Sort your chat into tabs, pick what each tab shows, and style every chat window.
 ## Author: Chat Tabs Organizer contributors
-## Version: 0.2.1
+## Version: 0.3.0
+## IconTexture: Interface\AddOns\ChatTabsOrganizer\Media\Textures\logo
+## AddonCompartmentFunc: ChatTabsOrganizer_OnCompartmentClick
 ## SavedVariables: ChatTabsOrganizerDB
 ## SavedVariablesPerCharacter: ChatTabsOrganizerCharDB
 
 Core.lua
+UI\Theme.lua
+UI\Widgets.lua
+UI\Preview.lua
+UI\Panes.lua
+UI\Window.lua
 Options.lua

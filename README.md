@@ -4,71 +4,52 @@
   <img src="assets/chat-tabs-organizer-logo.svg" alt="Chat Tabs Organizer logo" width="180">
 </p>
 
-Chat Tabs Organizer is a World of Warcraft addon for Retail and WoW Forever that helps keep chat windows separated by purpose: guild, party/raid, communities, trade/services, whispers, local channels, and any custom tabs you define.
+Chat Tabs Organizer is a World of Warcraft addon for Retail and WoW Forever. It sorts your chat into tabs, lets you pick exactly what each tab shows, and styles every chat window.
 
-## How It Works
+## How it works
 
-Open the settings from **Options > AddOns > Chat Tabs Organizer** or with:
+Type `/ctabs`, click the addon in the addons menu by the minimap, or open **Options > AddOns > Chat Tabs Organizer**.
 
-```text
-/ctabs options
-```
+The settings window is built around a copy of your chat window:
 
-By default the addon updates your managed tabs a couple of seconds after you log in or reload. Turn off **Apply automatically at login** if you prefer to update only when you click **Apply now** or type `/ctabs apply`.
+- Click a tab to edit it. Drag tabs to reorder them, double-click to rename, right-click for more.
+- **+** adds an empty tab or a ready-made one: Trade, LFG, Guild, Group, Raid, Whispers, Loot, Local or Communities.
+- Each tab, including the main tab, picks its messages (Say, Guild Chat, Party, Whisper, Item Loot, XP & Reputation and more) and its channels.
+- Channels you use but haven't joined get a Join button.
+- The preview shows sample chat in your real chat colors, font and size, and updates as you change things.
 
-When applied, the addon:
-
-- creates enabled tabs that are missing, and reuses existing ones instead of making duplicates
-- closes the windows of tabs you turned off (only windows it created or took over; your own windows, the main chat window and the Combat Log are never closed)
-- routes guild, party/raid/instance, community, trade/services, whisper and local channel messages into their tabs
-- keeps managed tabs docked in the order you set, after your own tabs
-- optionally removes routed messages from your main chat tab, so they don't show up twice
-- optionally joins the named channels used by enabled tabs
-
-### Tab editor
-
-The **Tabs** page under the addon's settings lets you:
-
-- turn tabs on and off and change their order
-- rename any tab
-- choose which message types each tab shows (say, guild, officer, party, raid, instance, whispers, Battle.net whispers, communities, loot, achievements and more)
-- list named channels by name, for example `Trade, Services` (use the names your game client shows; `Trade` also matches `Trade - City`)
-- add up to 10 tabs in total, including your own custom tabs
+The addon manages every chat tab. Tabs you made before installing it are taken over as custom tabs, and anything the addon doesn't offer (error messages, AFK notices and so on) is left alone.
 
 ### Appearance
 
-Visual settings apply live to every chat tab, including tabs the addon didn't create and whisper windows:
+Background color and opacity, font and font size, for every chat window, whisper windows included. Fonts: WoW's own (Friz Quadrata, Arial Narrow, Morpheus, Skurri) plus Inter, Nunito, Exo 2, Alegreya, Cinzel, JetBrains Mono and Dancing Script.
 
-- background color and opacity
-- font face
-- font size
+### Behavior
 
-WoW doesn't save the chat font face, so the addon re-applies it at every login.
+- **Whispers:** show them in your tabs, or give each person their own tab like Blizzard's default.
+- **Hide Combat Log:** hides the Combat Log tab. Combat logging, Details and DBM keep working.
+
+### Profiles
+
+Each character uses a profile. A profile holds the tabs, appearance and behavior. New characters start on Default. Use the Profile menu at the top of the window to switch, create, rename, delete or copy profiles.
+
+Window Scale in the header resizes the settings window.
 
 ## Install
 
 1. Put the `ChatTabsOrganizer` folder in your game's `Interface/AddOns` folder: `_retail_/Interface/AddOns` for Retail, `_forever_/Interface/AddOns` for WoW Forever.
 2. Restart the game or run `/reload`.
-3. Open the addon settings, then the **Tabs** page, and choose the tabs you want.
+3. Type `/ctabs`.
 
 ## Commands
 
 ```text
-/ctabs options        open settings
-/ctabs tabs           open the tab editor
-/ctabs apply          update chat tabs now
-/ctabs list           list managed tabs
+/ctabs                open settings
+/ctabs apply          update your chat tabs now
 /ctabs tab trade off  turn a tab on or off by name
-/ctabs join           join named channels used by enabled tabs
-/ctabs enable         turn the addon on
-/ctabs disable        turn the addon off and leave chat windows alone
-/ctabs reset          restore default settings
+/ctabs reset          reset this character's profile
 ```
-
-## Uninstalling
-
-If you turned on **Remove routed messages from the main chat tab**, turn it off (or type `/ctabs disable`) before removing the addon, so those messages return to your main chat tab.
 
 ## License
 
-All rights reserved unless a different license is added.
+All rights reserved unless a different license is added. The bundled fonts are under the SIL Open Font License; see `ChatTabsOrganizer/Media/Fonts/licenses`.
