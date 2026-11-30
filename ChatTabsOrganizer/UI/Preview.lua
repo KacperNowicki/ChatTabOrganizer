@@ -172,7 +172,10 @@ function UI.BuildPreview(parent)
     glowB:SetVertexColor(0.25, 0.7, 0.63, 0.10)
 
     -- Tab strip
+    -- Sibling frames at the same level draw in any order, so the strip, body
+    -- and edit box are put explicitly above the scene.
     local strip = CreateFrame("Frame", nil, parent)
+    strip:SetFrameLevel(scene:GetFrameLevel() + 10)
     strip:SetPoint("TOPLEFT")
     strip:SetSize(600, STRIP_HEIGHT)
     strip:SetClipsChildren(true)
@@ -185,6 +188,7 @@ function UI.BuildPreview(parent)
 
     -- Body
     local body = CreateFrame("Frame", nil, parent)
+    body:SetFrameLevel(scene:GetFrameLevel() + 2)
     body:SetPoint("TOPLEFT", 0, -STRIP_HEIGHT)
     body:SetSize(600, BODY_HEIGHT)
     local chatBackground = body:CreateTexture(nil, "BACKGROUND", nil, 3)
@@ -243,6 +247,7 @@ function UI.BuildPreview(parent)
 
     -- Edit box (decoration) and hint
     local editBox = CreateFrame("Frame", nil, parent)
+    editBox:SetFrameLevel(scene:GetFrameLevel() + 2)
     editBox:SetPoint("TOPLEFT", 0, -(STRIP_HEIGHT + BODY_HEIGHT))
     editBox:SetSize(600, EDIT_HEIGHT)
     local editBackground = editBox:CreateTexture(nil, "BACKGROUND", nil, 3)

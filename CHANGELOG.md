@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 - 2026-11-30
+
+- Fixed the tabs in the settings preview being hidden behind its background.
+- The window subtitle no longer runs into the Profile menu.
+
 ## 0.3.1 - 2026-11-30
 
 - Added a minimap button. Click it to open the settings, drag it to move it around the minimap. Hide it with Minimap Button in Behavior or `/ctabs minimap`.

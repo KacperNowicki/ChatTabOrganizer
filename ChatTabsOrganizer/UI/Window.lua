@@ -503,10 +503,15 @@ local function BuildHeader()
     scaleLabel:SetText("Window Scale")
 
     local divider3 = Divider(scaleLabel)
-    window.profile = UI.Dropdown(header, 210, function()
+    window.profile = UI.Dropdown(header, 190, function()
         return "|cff8c8c94Profile|r  " .. addon:GetProfileName()
     end, ProfileMenuItems)
     window.profile:SetPoint("RIGHT", divider3, "LEFT", -14, 0)
+
+    -- Keep the title block clear of the controls on the right.
+    title:SetPoint("RIGHT", window.profile, "LEFT", -20, 0)
+    subtitle:SetPoint("RIGHT", window.profile, "LEFT", -20, 0)
+    subtitle:SetText("Click a tab to edit it.")
 end
 
 local function BuildFooter()
