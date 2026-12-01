@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.4 - 2026-12-01
 
 - New icon that matches the settings window. The minimap button gets a round version.
 
