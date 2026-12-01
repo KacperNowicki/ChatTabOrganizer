@@ -297,15 +297,41 @@ select.input option { background: #17181F; }
 <div class="stage"><div class="stage-inner" id="stageInner">
   <div class="win" id="win" role="application" aria-label="Chat Tabs Organizer settings window mockup">
     <div class="hdr">
-      <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
-        <rect width="36" height="36" rx="7" fill="#10151d"/>
-        <path d="M4 10V7.5A2 2 0 0 1 6 5.5h5a2 2 0 0 1 2 2V10Z" fill="#38c968"/>
-        <path d="M13 10V6.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V10Z" fill="#4b9eff"/>
-        <path d="M22 10V7.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V10Z" fill="#ef72b4"/>
-        <rect x="3.5" y="9.5" width="29" height="23" rx="3" fill="#2c2934" stroke="#d9dde1" stroke-width="1.2"/>
-        <rect x="7" y="14" width="6" height="2.4" rx="1.2" fill="#38c968"/><rect x="14.5" y="14" width="14" height="2.4" rx="1.2" fill="#f4f5f6"/>
-        <rect x="7" y="19.5" width="6" height="2.4" rx="1.2" fill="#4b9eff"/><rect x="14.5" y="19.5" width="11" height="2.4" rx="1.2" fill="#f4f5f6"/>
-        <rect x="7" y="25" width="6" height="2.4" rx="1.2" fill="#ef72b4"/><rect x="14.5" y="25" width="13" height="2.4" rx="1.2" fill="#f4f5f6"/>
+      <svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg-tile" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1F2030"/>
+            <stop offset="1" stop-color="#0F1016"/>
+          </linearGradient>
+          <radialGradient id="lg-glow" cx="0.22" cy="0.1" r="0.8">
+            <stop offset="0" stop-color="#8A84F2" stop-opacity="0.38"/>
+            <stop offset="1" stop-color="#8A84F2" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="lg-body" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3E4160"/>
+            <stop offset="1" stop-color="#30324A"/>
+          </linearGradient>
+          <clipPath id="lg-selTab">
+            <path d="M128 226a50 50 0 0 1 50-50h188a50 50 0 0 1 50 50v46H128Z"/>
+          </clipPath>
+        </defs>
+
+        <rect width="1024" height="1024" rx="224" fill="url(#lg-tile)"/>
+        <rect width="1024" height="1024" rx="224" fill="url(#lg-glow)"/>
+        <rect x="10" y="10" width="1004" height="1004" rx="214" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="20"/>
+
+        <g>
+          <path d="M444 272V226a50 50 0 0 1 50-50h120a50 50 0 0 1 50 50v46Z" fill="#FFFFFF" fill-opacity="0.2"/>
+          <path d="M688 272V226a50 50 0 0 1 50-50h60a50 50 0 0 1 50 50v46Z" fill="#FFFFFF" fill-opacity="0.2"/>
+          <path d="M128 226a50 50 0 0 1 50-50h188a50 50 0 0 1 50 50v38h408a72 72 0 0 1 72 72v440a72 72 0 0 1-72 72H200a72 72 0 0 1-72-72Z" fill="url(#lg-body)"/>
+          <rect x="128" y="176" width="288" height="44" fill="#8A84F2" clip-path="url(#lg-selTab)"/>
+          <circle cx="252" cy="420" r="54" fill="#4ADE6A"/>
+          <rect x="346" y="382" width="470" height="76" rx="38" fill="#F0F0F7"/>
+          <circle cx="252" cy="572" r="54" fill="#5AA9FF"/>
+          <rect x="346" y="534" width="360" height="76" rx="38" fill="#F0F0F7" fill-opacity="0.82"/>
+          <circle cx="252" cy="724" r="54" fill="#FF7AD9"/>
+          <rect x="346" y="686" width="420" height="76" rx="38" fill="#F0F0F7" fill-opacity="0.66"/>
+        </g>
       </svg>
       <div class="ttl"><h2>Chat Tabs Organizer</h2><div>Click a tab to edit it. Changes apply right away.</div></div>
       <div class="hdr-r">

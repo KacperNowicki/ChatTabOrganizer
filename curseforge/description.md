@@ -10,15 +10,11 @@ Type `/ctabs`, click the minimap button, or go to Options > AddOns > Chat Tabs O
 
 Click a tab, then pick its messages and channels on the right. The chat on the left shows the result.
 
-![Settings window](screenshots/01-tabs.png)
-
 Drag to reorder. Double-click to rename. Right-click for more.
 
 ## Add a tab
 
-Click + and pick Empty Tab or a ready-made one.
-
-![The + menu](screenshots/02-new-tab.png)
+Click + and pick Empty Tab or a ready-made one: Trade, LFG, Guild, Group, Raid, Whispers, Loot, Local or Communities.
 
 Your old tabs are kept.
 
@@ -26,15 +22,11 @@ Your old tabs are kept.
 
 Open Appearance to set background, opacity, font and size for all chat windows.
 
-![Appearance and fonts](screenshots/03-appearance.png)
-
 Behavior lets you give each person who whispers you their own tab, or hide the Combat Log tab. Details and DBM still work.
 
 ## Profiles
 
 Each character has a profile. Use the Profile menu at the top to switch, add, rename, delete or copy.
-
-![Profiles window](screenshots/04-profiles.png)
 
 ## Commands
 

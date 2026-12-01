@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New icon that matches the settings window. The minimap button gets a round version.
+
 ## 0.3.3 - 2026-11-30
 
 - Window Scale now applies when you let go of the slider, so the window no longer jumps while you click or drag it.

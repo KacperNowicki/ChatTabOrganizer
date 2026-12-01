@@ -11,11 +11,11 @@ Thumbs.db
 .DS_Store
 
 # WoW runtime/user data
-WTF/
-Cache/
-Logs/
-Errors/
-Screenshots/
+/WTF/
+/Cache/
+/Logs/
+/Errors/
+/Screenshots/
 
 # Local secrets/config
 .env

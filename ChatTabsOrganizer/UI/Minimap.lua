@@ -52,7 +52,7 @@ function addon:CreateMinimapButton()
     background:SetPoint("TOPLEFT", 7, -5)
 
     local icon = button:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture(addon.MEDIA .. "Textures\\logo")
+    icon:SetTexture(addon.MEDIA .. "Textures\\logo-minimap")
     icon:SetSize(18, 18)
     icon:SetPoint("TOPLEFT", 7, -6)
     button.icon = icon
