@@ -1,4 +1,4 @@
-// Renders design/mockup.html in headless Chrome or Edge and saves the
+// Renders curseforge/mockup.html in headless Chrome or Edge and saves the
 // CurseForge screenshots to curseforge/screenshots.
 //
 //   node curseforge/screenshots.mjs
@@ -11,11 +11,10 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, '..');
 const outDir = join(here, 'screenshots');
 const SCALE = 2; // device pixel ratio of the saved images
 const PAD = 30; // dark margin around the window
@@ -146,7 +145,7 @@ async function launch(profileDir) {
 // ---------- main ----------
 const work = mkdtempSync(join(tmpdir(), 'ctabs-shots-'));
 const page = join(work, 'mockup.html');
-writeFileSync(page, patch(readFileSync(join(root, 'design', 'mockup.html'), 'utf8')));
+writeFileSync(page, patch(readFileSync(join(here, 'mockup.html'), 'utf8')));
 mkdirSync(outDir, { recursive: true });
 
 const browser = await launch(join(work, 'profile'));
