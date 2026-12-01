@@ -53,4 +53,4 @@ Window Scale in the header resizes the settings window.
 
 ## License
 
-All rights reserved unless a different license is added. The bundled fonts are under the SIL Open Font License; see `ChatTabsOrganizer/Media/Fonts/licenses`.
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): you can share and change it, but not sell it, and forks keep the same license. Donations and CurseForge rewards for free forks are fine. The bundled fonts keep their own SIL Open Font License; see `ChatTabsOrganizer/Media/Fonts/licenses`. Details in [LICENSE](LICENSE).
