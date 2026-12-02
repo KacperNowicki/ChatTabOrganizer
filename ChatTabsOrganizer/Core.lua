@@ -326,6 +326,16 @@ local function FixProfile(profile)
         end
     end
 
+    -- Retail 12.1.7 added the Appearances message group. The main tab shows it
+    -- by default, so main tabs set up before then get it once.
+    if not profile.appearancesChecked and GroupExists("COLLECTED_APPEARANCE") then
+        local interface = GetBuildInfo and select(4, GetBuildInfo()) or 0
+        if interface >= 120107 then
+            AddUnique(profile.tabs.main.groups, "COLLECTED_APPEARANCE")
+        end
+        profile.appearancesChecked = true
+    end
+
     local order, seen = {}, { main = true }
     if type(profile.tabOrder) == "table" then
         for _, key in ipairs(profile.tabOrder) do
@@ -619,12 +629,13 @@ end
 -- Chat windows
 ---------------------------------------------------------------------------
 
+-- NUM_CHAT_WINDOWS only exists while Blizzard's deprecated fallbacks are loaded.
 local function NumChatWindows()
-    if NUM_CHAT_WINDOWS then
-        return NUM_CHAT_WINDOWS
-    end
     if Constants and Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatWindows then
         return Constants.ChatFrameConstants.MaxChatWindows
+    end
+    if NUM_CHAT_WINDOWS then
+        return NUM_CHAT_WINDOWS
     end
     return 10
 end

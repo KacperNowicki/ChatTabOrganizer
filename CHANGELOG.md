@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5 - 2026-12-02
+
+- Supports WoW 12.1.7.
+- Appearances can now be picked on Retail too. 12.1.7 gave them their own message type, and your main tab keeps showing them.
+
 ## 0.3.4 - 2026-12-01
 
 - New icon that matches the settings window. The minimap button gets a round version.
