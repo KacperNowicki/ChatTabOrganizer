@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6 - 2026-12-05
+
+- Fixed an error when your chat windows were updated during combat or a boss fight while you're in a community.
+
 ## 0.3.5 - 2026-12-02
 
 - Supports WoW 12.1.7.
