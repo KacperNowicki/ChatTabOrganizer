@@ -328,6 +328,36 @@ section("a secret community number", function()
     UI.Refresh()
 end)
 
+section("communities in a restricted moment", function()
+    local clubs, streams, number, isSecret = C_Club.GetSubscribedClubs, C_Club.GetStreams, GetChannelName, issecretvalue
+    local util = ChatFrameUtil
+    local secretName = setmetatable({}, { __tostring = function() error("a secret was used as text", 0) end })
+    local restricted = false
+    C_Club.GetSubscribedClubs = function() return { { clubId = 7 } } end
+    C_Club.GetStreams = function() return { { streamId = 1 } } end
+    ChatFrameUtil = setmetatable({ GetCommunitiesChannelName = function() return restricted and secretName or "Community:7:1" end }, { __index = util })
+    issecretvalue = function(v) return rawequal(v, secretName) or isSecret(v) end
+    GetChannelName = function(name)
+        if rawequal(name, secretName) then return SECRET end
+        if name == "Community:7:1" then return 4 end
+        return number(name)
+    end
+    local main = ns:GetTab("main")
+    local before = main.communities
+    main.communities = true
+    UI.Changed()
+    check(ChatFrame1:ContainsChannel("Community:7:1"), "a community is added to its window")
+    restricted = true
+    local ok, err = pcall(function() ns:Apply(); UI.Refresh() end)
+    check(ok, "syncing in a boss fight raises no error", err)
+    check(ChatFrame1:ContainsChannel("Community:7:1"), "and the window keeps the community")
+    restricted = false
+    main.communities = before
+    UI.Changed()
+    C_Club.GetSubscribedClubs, C_Club.GetStreams, GetChannelName, issecretvalue, ChatFrameUtil = clubs, streams, number, isSecret, util
+    UI.Refresh()
+end)
+
 section("menus", function()
     SimClick(window.profile)
     check(menu():IsShown(), "the profile menu opens")

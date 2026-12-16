@@ -997,14 +997,16 @@ local function GetCommunityChannels()
                 else
                     channelName = ("Community:%s:%s"):format(tostring(club.clubId), tostring(stream.streamId))
                 end
-                -- In restricted moments (combat, encounters...) the channel number
-                -- comes back secret and can't be compared. The stream may be joined,
-                -- so keep it rather than drop it from the windows.
-                local channelID = GetChannelName(channelName)
-                if issecretvalue and issecretvalue(channelID) then
-                    AddUnique(channels, channelName)
-                elseif type(channelID) == "number" and channelID > 0 then
-                    AddUnique(channels, channelName)
+                -- In restricted moments (encounters, Mythic+, PvP matches) the stream, and with
+                -- it the name, comes back secret and can't be read. Left out, the channel stays
+                -- as it is: syncing only touches the channels it is given.
+                if not (issecretvalue and issecretvalue(channelName)) then
+                    local channelID = GetChannelName(channelName)
+                    if issecretvalue and issecretvalue(channelID) then
+                        AddUnique(channels, channelName)
+                    elseif type(channelID) == "number" and channelID > 0 then
+                        AddUnique(channels, channelName)
+                    end
                 end
             end
         end
