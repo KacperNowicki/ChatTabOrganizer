@@ -1,0 +1,502 @@
+-- Opens the settings window, every pane, menu and dialog with the fake WoW API.
+--   python -B tests\run.py
+
+local function check(cond, label, detail) return Check(label, cond and true or false, detail) end
+local function eq(got, want, label)
+    return check(got == want, label, ("got %s, wanted %s"):format(tostring(got), tostring(want)))
+end
+local function section(name, fn)
+    local ok, err = xpcall(fn, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
+    check(ok, "section: " .. name, err)
+end
+
+local ns = LoadAddon(ADDON_DIR)
+Fire("ADDON_LOADED", ADDON_NAME)
+Fire("PLAYER_ENTERING_WORLD", true, false)
+Advance(3)
+
+local Kit, UI = ns.Kit, ns.UI
+local C = Kit.C
+local window
+local ui = ns:GetUISettings()
+
+local function menu() return _G.ChatTabsOrganizerKitMenu end
+local function dialog() return _G.ChatTabsOrganizerKitDialog end
+local function settle() SimFrames(30, 0.02) end
+local function slash(text) SlashCmdList.CHATTABSORGANIZER(text) end
+
+local function find(root, test, label)
+    for _, frame in ipairs(Descendants(root)) do
+        if frame:IsVisible() and test(frame) then return frame end
+    end
+    error("not found: " .. tostring(label), 2)
+end
+local function plain(text) return (tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function button(text, root)
+    return find(root or window, function(f)
+        return f._kind == "Button" and f.label and plain(f.label:GetText()) == text
+    end, "button " .. text)
+end
+local function row(text)
+    return find(menu(), function(f) return f.item and f.item.text == text end, "menu row " .. text)
+end
+local function tabButton(key)
+    return find(window, function(f) return f._kind == "Button" and f.key == key and f.kind end, "tab " .. key)
+end
+-- Scrolls a pane until the frame is in view, as the player would.
+local function reveal(frame)
+    local child = frame
+    while child and not rawget(child, "_scrollOwner") do child = child:GetParent() end
+    local scroll = child._scrollOwner
+    for _ = 1, 40 do
+        if frame:GetBottom() >= scroll:GetBottom() then return frame end
+        SimWheel(scroll, -1)
+    end
+    error("could not scroll to it", 2)
+end
+local function pane(key)
+    UI.state.pane = key
+    UI.Refresh()
+    settle()
+end
+
+section("loading", function()
+    eq(Kit.TITLE, "Chat Tabs Organizer", "the chat prefix carries the name players see")
+    eq(Kit.accentName, "violet", "the accent is violet")
+    eq(CHAT_WINDOWS[3].name, "Guild", "the tabs were applied at login")
+    check(ns:GetTab("main") ~= nil, "there is a main tab")
+    eq(ns.MessageTypeAvailable(ns.MESSAGE_TYPES[#ns.MESSAGE_TYPES]), FLAVOR == "retail", "Appearances is offered on Retail only")
+    eq(#SETTINGS_CATEGORIES, 1, "the Settings page is there")
+    check(_G.ChatTabsOrganizerMinimapButton:IsShown(), "so is the minimap button")
+end)
+
+section("chat messages", function()
+    local prefix = "|cffaca9feChat Tabs Organizer|r: "
+    local function said(command, text)
+        slash(command)
+        eq(CHAT_LOG[#CHAT_LOG], prefix .. text, "/ctabs " .. command)
+    end
+    said("minimap", "Minimap button hidden. Type /ctabs minimap to show it again.")
+    said("minimap", "Minimap button shown.")
+    said("apply", "Updated 5 tabs.")
+    said("tab loot on", "Loot on.")
+    said("tab loot off", "Loot off.")
+    said("nonsense", "Unknown command. Type /ctabs help.")
+    said("tab nope on", "No tab called nope. Type /ctabs list.")
+    slash("list")
+    slash("help")
+    for _, line in ipairs(CHAT_LOG) do
+        check(line:sub(1, #prefix) == prefix, "every line has the prefix", line)
+    end
+end)
+
+section("the window opens", function()
+    slash("")
+    window = _G.ChatTabsOrganizerWindow
+    check(window and window:IsShown(), "/ctabs opens the window")
+    eq(Kit.root, window, "menus and dialogs live on it")
+    settle()
+    eq(window:GetAlpha(), 1, "it fades in to full")
+    eq(window.title:GetText(), "Chat Tabs Organizer", "its title")
+    eq(window:GetWidth(), 1040, "its width")
+    check(window.title:GetRight() < window.profile:GetLeft(), "the title ends before the profile menu")
+    check(window.title:GetStringWidth() < 264, "and is not cut off")
+    eq(UISpecialFrames[#UISpecialFrames], "ChatTabsOrganizerWindow", "Esc closes it")
+end)
+
+-- What every screen must keep: type sizes, the grid, and text that fits.
+local PLAYERS_OWN = { ["5. MyGuildFriendsAndTheirFriendsToo"] = true } -- names the player typed may be cut off
+local function audit(where)
+    UI.Refresh()
+    settle()
+    local small, offGrid, cut, outside, controls = {}, {}, {}, {}, 0
+    local left, right = window:GetLeft(), window:GetRight()
+    for _, frame in ipairs(Descendants(window)) do
+        if frame:IsVisible() then
+            for _, region in ipairs(frame._regions) do
+                if region._kind == "FontString" and region:IsVisible() and (region:GetText() or "") ~= "" then
+                    local text = plain(region:GetText())
+                    local _, size = region:GetFont()
+                    if size < 12 then small[#small + 1] = text .. " " .. size end
+                    -- With the Combat Log shown and every default tab there, the strip shortens the names.
+                    local crowded = frame.kind and ns.IsCombatLogShown()
+                    if region:IsTruncated() and not PLAYERS_OWN[text] and not crowded then cut[#cut + 1] = text end
+                    local l = region:GetLeft()
+                    if l and (l < left or l + region:GetStringWidth() > right) then outside[#outside + 1] = text end
+                end
+            end
+            if frame._kind == "Button" or frame._kind == "EditBox" then
+                if frame.label or frame.border or frame.icon or frame.knob then
+                    controls = controls + 1
+                    for _, value in ipairs({ frame:GetWidth(), frame:GetHeight() }) do
+                        value = math.floor(value * 1000 + 0.5) / 1000
+                        if value % 4 ~= 0 then offGrid[#offGrid + 1] = (frame.label and plain(frame.label:GetText()) or frame._kind) .. " " .. value end
+                    end
+                end
+            end
+        end
+    end
+    check(#small == 0, where .. ": no text under 12", table.concat(small, " / "))
+    check(#offGrid == 0, where .. ": controls on the grid", table.concat(offGrid, " / "))
+    check(#cut == 0, where .. ": no text is cut off", table.concat(cut, " / "))
+    check(#outside == 0, where .. ": no text leaves the window", table.concat(outside, " / "))
+    check(controls > 10, where .. ": found the controls", controls)
+end
+
+section("every pane", function()
+    for _, kind in ipairs({ "main", "combat", unpack(ns:GetTabOrder()) }) do
+        UI.Select(kind)
+        pane("tab")
+        audit("tab " .. kind)
+    end
+    UI.Select("guild")
+    for _, key in ipairs({ "look", "behavior" }) do
+        pane(key)
+        audit(key)
+    end
+    ns:GetProfile().whispers = "person"
+    audit("behavior, a tab per person")
+    ns:GetProfile().whispers = "tabs"
+    ns:GetProfile().appearance.enabled = false
+    pane("look")
+    audit("look, styling off")
+    ns:GetProfile().appearance.enabled = true
+    pane("tab")
+    for _, text in ipairs({ "Appearance", "Behavior", "Guild" }) do
+        SimClick(find(window, function(f) return f.key and not f.kind and f.label and f.label:GetText() == text end, text))
+        settle()
+    end
+    eq(UI.state.pane, "tab", "the pane tabs switch panes")
+end)
+
+section("the parts of a pane don't overlap", function()
+    for _, key in ipairs({ "look", "behavior" }) do
+        pane(key)
+        for _, frame in ipairs(Descendants(window)) do
+            if frame:IsVisible() and frame.description and frame.line then
+                local text = frame.description
+                if (text:GetText() or "") ~= "" then
+                    check(text:GetBottom() >= frame:GetBottom() + 4, "the description fits its row: " .. frame.label:GetText(), text:GetBottom() - frame:GetBottom())
+                end
+            end
+        end
+    end
+    pane("behavior")
+    local whispers = find(window, function(f) return f.buttons and rawget(f, "SetValue") end, "whispers choice")
+    local parent = whispers:GetParent()
+    check(whispers:GetTop() <= parent.description:GetBottom(), "the whispers choice sits under its text")
+    SimClick(whispers.buttons[2])
+    eq(ns:GetProfile().whispers, "person", "picking a tab per person saves it")
+    eq(CVARS.whisperMode, "popout", "and tells the game")
+    check(whispers:GetTop() <= parent.description:GetBottom(), "also under the longer text")
+    SimClick(whispers.buttons[1])
+    eq(CVARS.whisperMode, "inline", "and back")
+end)
+
+section("chips", function()
+    UI.Select("guild")
+    pane("tab")
+    local guild = button("Guild Chat")
+    eq(guild.on, true, "Guild Chat is on")
+    eq(guild.count:GetText(), "in General", "and names the other tab that shows it")
+    eq(guild.tip, "Also in General.", "so does its tooltip")
+    SimClick(guild)
+    eq(button("Guild Chat").on, false, "a click turns it off")
+    check(not ChatFrame3:ContainsMessageGroup("GUILD"), "in the chat window too")
+    SimClick(button("Guild Chat"))
+    local trade = button("2. Trade - City")
+    eq(trade.on, false, "a channel chip keeps its number")
+    ns:RenameTab("trade", "A tab name of thirty letters!!")
+    UI.Refresh()
+    trade = button("2. Trade - City")
+    check(trade.count:GetText():find("^in ") ~= nil and trade:GetWidth() <= 220, "a long tab name stays inside the chip", trade.count:GetText())
+    check(not trade.label:IsTruncated(), "and leaves the channel's name whole")
+    eq(trade.count:GetText(), "in 2 tabs", "two tabs are counted")
+    ns:SetTabChannel("main", "Trade", false)
+    ns:SetTabChannel("main", "Trade - City", false)
+    UI.Refresh()
+    trade = button("2. Trade - City")
+    eq(trade.count:GetText(), "in 1 tab", "one long name becomes a count")
+    eq(trade.tip, "Also in A tab name of thirty letters!!.", "with the name in the tooltip")
+    check(not trade.label:IsTruncated(), "and the label still whole")
+    ns:SetTabChannel("main", "Trade", true)
+    ns:RenameTab("trade", "Trade")
+    UI.Changed()
+end)
+
+section("channels not joined", function()
+    UI.Select("trade")
+    pane("tab")
+    ns:SetTabChannel("trade", "World", true)
+    audit("a channel that isn't joined")
+    SimClick(reveal(button("Join")))
+    check(JOINED[#JOINED] ~= nil, "Join joins it", JOINED[#JOINED])
+    local input = find(window, function(f) return f.placeholder and f.placeholder:GetText() == "Add a channel" end, "channel box")
+    SimClick(reveal(button("Add")))
+    check(input.hasError, "an empty channel name marks the box")
+    audit("an error under a box")
+    SimType(input, "Lfg")
+    check(not input.hasError, "typing clears the mistake")
+    SimEnter(input)
+    check(ns:TabHasChannel("trade", "Lfg"), "Enter adds the channel")
+    ns:SetTabChannel("trade", "World", false)
+    ns:SetTabChannel("trade", "Lfg", false)
+end)
+
+section("the strip", function()
+    UI.Select("main")
+    for _, button in ipairs({ tabButton("main"), tabButton("combat"), tabButton("plus"), tabButton("guild") }) do
+        eq(button:GetHeight(), 28, "tab height " .. button.key)
+        SimHover(button)
+    end
+    SimClick(tabButton("guild"))
+    eq(UI.state.sel, "guild", "a click selects a tab")
+    local order = table.concat(ns:GetTabOrder(), " ")
+    SimDrag(tabButton("guild"), tabButton("party"):GetWidth() * window:GetEffectiveScale() * 1.2, 0)
+    check(order ~= table.concat(ns:GetTabOrder(), " "), "dragging a tab reorders", table.concat(ns:GetTabOrder(), " "))
+    ns:SetTabPosition("guild", 1)
+    UI.Refresh()
+    tabButton("guild"):GetScript("OnDoubleClick")(tabButton("guild"))
+    local box = find(window, function(f) return f._kind == "EditBox" and f.key == "guild" end, "rename box")
+    eq(box:GetHeight(), 24, "the rename box")
+    SimType(box, "My Guild")
+    SimEnter(box)
+    eq(ns:GetTabName("guild"), "My Guild", "a double-click renames")
+    check(not tabButton("guild").label:IsTruncated(), "the tab grows with its name")
+    ns:RenameTab("guild", "Guild")
+    UI.Changed()
+    for i = 1, 3 do
+        ns:CreateCustomTab(nil, ns.TAB_TEMPLATES[i])
+    end
+    UI.Refresh()
+    local plus = tabButton("plus")
+    check(plus:GetRight() <= plus:GetParent():GetRight(), "ten tabs still fit", plus:GetRight() - plus:GetParent():GetRight())
+    for _, key in ipairs({ "custom1", "custom2", "custom3" }) do
+        if ns:GetTab(key) then ns:DeleteTab(key) end
+    end
+    UI.Changed()
+end)
+
+section("menus", function()
+    SimClick(window.profile)
+    check(menu():IsShown(), "the profile menu opens")
+    settle()
+    SimEscape()
+    check(not menu():IsShown() and window:IsShown(), "one Esc closes only the menu")
+
+    SimClick(tabButton("plus"))
+    settle()
+    for _, r in ipairs(menu().rows) do
+        if r:IsShown() then check(not r.label:IsTruncated(), "menu text fits: " .. tostring(r.label:GetText())) end
+    end
+    SimClick(row("Raid"))
+    check(not menu():IsShown(), "picking closes it")
+    eq(ns:GetTabName(UI.state.sel), "Raid", "and adds the tab")
+
+    SimClick(tabButton(UI.state.sel), "RightButton")
+    settle()
+    eq(row("Delete").label:GetTextColor(), C.dangerQuiet[1], "Delete is the quiet red")
+    SimClick(row("Delete"))
+    check(dialog():IsShown(), "and asks first")
+    eq(dialog().box.action.variant, "danger", "with a quiet red button")
+    SimEscape()
+    check(not dialog():IsShown() and window:IsShown(), "one Esc closes only the dialog")
+    SimClick(button("Delete Tab"))
+    SimClick(dialog().box.action)
+    check(ns:FindTabKey("raid") == nil, "Delete deletes the tab")
+
+    UI.Select("guild")
+    pane("tab")
+    local delete = button("Delete Tab")
+    check(not delete:IsEnabled(), "a default tab can't be deleted")
+    SimHover(delete)
+    local tip = find(window, function(f) return f.title and f.text and f:GetFrameStrata() == "TOOLTIP" end, "tooltip")
+    eq(tip.text:GetText(), "Default tabs can be turned off but not deleted.", "and its tooltip says why")
+end)
+
+section("appearance", function()
+    pane("look")
+    local fonts = button("Friz Quadrata")
+    SimClick(fonts)
+    settle()
+    local nunito = row("Nunito")
+    check(nunito.label:GetFont():find("Nunito%-Regular") ~= nil, "each font in the list is drawn in itself", nunito.label:GetFont())
+    check(not row("JetBrains Mono").label:IsTruncated(), "and fits")
+    SimClick(nunito)
+    eq(ns:GetProfile().appearance.fontKey, "nunito", "picking one saves it")
+    check(ChatFrame1:GetFont():find("Nunito%-Regular") ~= nil, "and styles the chat window")
+    SimClick(window.profile)
+    for _, r in ipairs(menu().rows) do
+        if r:IsShown() and r.item then
+            check(not r.label:GetFont():find("Nunito%-Regular") and r.label:GetFontObject() ~= nil and not r.label._fontSize,
+                "the next menu is back in the kit's font: " .. tostring(r.item.text))
+        end
+    end
+    Kit.HideMenu()
+    for _, option in ipairs(ns.FONT_OPTIONS) do
+        ns:GetProfile().appearance.fontKey = option.key
+        ns:ApplyVisuals()
+        eq(ChatFrame1:GetFont(), option.file, "a saved font still works: " .. option.key)
+    end
+    local swatch = find(window, function(f) return f._kind == "Button" and rawget(f, "Refresh") and f.fill and not f.label end, "swatch")
+    eq(swatch:GetHeight(), 24, "the swatch")
+    SimClick(swatch)
+    ColorPickerFrame.color = { 0.5, 0.25, 0, 0.75 }
+    ColorPickerFrame.info.swatchFunc()
+    eq(ns:GetProfile().appearance.background.g, 0.25, "the color picker sets the color")
+    eq(ns:GetProfile().appearance.background.alpha, 0.75, "and the opacity")
+    ColorPickerFrame.info.cancelFunc()
+    eq(ns:GetProfile().appearance.background.g, 0.02, "cancel puts it back")
+    local slider = find(window, function(f) return f._kind == "Slider" and f:GetWidth() > 130 end, "opacity slider")
+    SimSlide(slider, 60)
+    eq(ns:GetProfile().appearance.background.alpha, 0.6, "the opacity slider")
+    SimClick(button("Reset Appearance"))
+    eq(ns:GetProfile().appearance.fontKey, "default", "Reset Appearance")
+end)
+
+section("behavior", function()
+    pane("behavior")
+    SimClick(button("Apply Now"))
+    eq(window.footer.status:GetText(), "Updated your tabs.", "Apply Now")
+    check(not window.footer.status:IsTruncated(), "the status fits")
+    Advance(5)
+    eq(window.footer.status:GetText() or "", "", "and clears")
+    UI.SetStatus("Couldn't open Whispers, Local, Loot. WoW allows 10 chat windows, so turn one off.", true)
+    check(not window.footer.status:IsTruncated(), "a long error fits")
+    eq(window.footer.status:GetTextColor(), C.dangerText[1], "in the error color")
+    Advance(5)
+    check((window.footer.status:GetText() or "") ~= "", "and stays")
+    for _, case in ipairs({ { "Restore Default Tabs", "primary" }, { "Reset Profile", "danger" } }) do
+        check(not button(case[1]).label:IsTruncated(), case[1] .. " fits")
+        SimClick(button(case[1]))
+        check(dialog():IsShown(), case[1] .. " asks first")
+        eq(dialog().box.action.variant, case[2], "with the right button")
+        SimClick(dialog().box.action)
+        check(not dialog():IsShown(), "and runs")
+    end
+    SimClick(button("Reload UI"))
+    SimClick(dialog().box.action)
+    eq(RELOADED, 1, "Reload UI")
+end)
+
+section("profiles", function()
+    SimClick(window.profile)
+    SimClick(row("New Profile"))
+    local input = dialog().content.input
+    eq(input:GetText(), "Tester - Silvermoon", "a new profile is named after the character")
+    SimType(input, "")
+    SimEnter(input)
+    check(dialog():IsShown() and input.hasError, "an empty name keeps the dialog open")
+    SimType(input, "Raid setup with a very long name of 40!!")
+    SimEnter(input)
+    check(not dialog():IsShown(), "a good name closes it")
+    eq(ns:GetProfileName(), "Raid setup with a very long name of 40!!", "and the profile is used")
+    PLAYERS_OWN[plain(window.profile.label:GetText())] = true
+    PLAYERS_OWN["Raid setup with a very long name of 40!!"] = true
+    SimClick(window.profile)
+    SimClick(row("Manage Profiles"))
+    check(dialog():IsShown(), "Manage Profiles opens")
+    audit("profiles")
+    SimClick(button("Use", dialog()))
+    eq(ns:GetProfileName(), "Default", "Use switches")
+    check(dialog():IsShown(), "and the list stays open")
+    SimClick(dialog().content.toDropdown)
+    settle()
+    SimClick(row("Default"))
+    SimClick(button("Copy", dialog()))
+    eq(dialog().content.copyError:GetText(), "Pick two different profiles.", "copying a profile to itself says why not")
+    SimClick(dialog().content.toDropdown)
+    settle()
+    SimClick(row("Raid setup with a very long name of 40!!"))
+    SimClick(button("Copy", dialog()))
+    check(dialog().box.title:GetText() == "Copy Settings" and dialog().content == nil, "Copy asks first")
+    SimClick(dialog().box.action)
+    Advance(0.1)
+    check(dialog():IsShown() and dialog().content ~= nil, "then the list is back")
+    local rows = dialog().content.rows
+    eq(rows[2].delete.tip, "Delete", "a profile can be deleted")
+    SimClick(rows[2].delete)
+    eq(dialog().box.action.variant, "danger", "after a question")
+    SimClick(dialog().box.action)
+    Advance(0.1)
+    eq(#ns:ListProfiles(), 1, "then it is gone")
+    check(dialog():IsShown() and dialog().content.rows ~= nil, "and the list is back")
+    SimHover(dialog().content.rows[1].delete)
+    local tip = find(window, function(f) return f.title and f.text and f:GetFrameStrata() == "TOOLTIP" end, "tooltip")
+    eq(tip.text:GetText(), "You need at least one profile.", "the last one can't be, and says so")
+    SimEscape()
+    check(not dialog():IsShown() and window:IsShown(), "one Esc closes only the dialog")
+end)
+
+section("on and off", function()
+    SimClick(window.active)
+    eq(ns:GetProfile().active, false, "Addon Active turns the addon off")
+    check(window.banner:IsShown(), "and the window says so")
+    audit("addon off")
+    SimClick(button("Turn On", window.banner))
+    check(ns:GetProfile().active and not window.banner:IsShown(), "Turn On turns it on")
+    COMBAT = true
+    UI.Changed()
+    eq(window.footer.status:GetText(), "Changes apply after combat.", "in combat it waits")
+    COMBAT = false
+    Fire("PLAYER_REGEN_ENABLED")
+    UI.Select("loot")
+    pane("tab")
+    audit("a tab that is off")
+    SimClick(button("Turn On", UI.preview.strip:GetParent()))
+    eq(ns:GetTab("loot").enabled, true, "Turn On on the preview turns the tab on")
+end)
+
+section("scale and position", function()
+    local before = window:GetWidth() * window:GetEffectiveScale()
+    SimSlide(window.scaleSlider.slider, 80)
+    eq(ui.scale, 0.8, "the scale is saved")
+    check(math.abs(window:GetWidth() * window:GetEffectiveScale() / before - 0.8) < 0.001, "and used once the knob is let go")
+    local box = window.scaleSlider.box
+    SimType(box, "100%")
+    SimEnter(box)
+    eq(ui.scale, 1, "typing a number works too")
+    check(math.abs(window:GetWidth() * window:GetEffectiveScale() - before) < 0.01, "at once")
+    ui.left, ui.top = nil, nil
+    SimDrag(window.header, 30, -10, 4, 0.2)
+    check(type(ui.left) == "number" and type(ui.top) == "number", "dragging saves the place under the same names")
+    local at = window:GetLeft()
+    window:Hide()
+    slash("")
+    settle()
+    check(math.abs(window:GetLeft() - at) < 0.01, "and it opens there again")
+end)
+
+section("closing", function()
+    SimClick(window.profile)
+    SimEscape()
+    check(window:IsShown(), "the first Esc closes the menu")
+    SimEscape()
+    check(not window:IsShown(), "the next one closes the window")
+    _G.ChatTabsOrganizer_OnCompartmentClick()
+    check(window:IsShown(), "the addons menu opens it")
+    SimClick(button("Close"))
+    check(not window:IsShown(), "Close closes it")
+    SimClick(_G.ChatTabsOrganizerMinimapButton)
+    check(window:IsShown(), "the minimap button opens it")
+    window:Hide()
+    local page = SETTINGS_CATEGORIES[1].frame
+    page:SetParent(UIParent)
+    page:SetAllPoints(UIParent)
+    page:Show()
+    SimClick(button("Open Settings", page))
+    check(window:IsShown(), "so does the Settings page")
+end)
+
+section("other clients", function()
+    for _, locale in ipairs({ "ruRU", "koKR", "deDE" }) do
+        LOCALE = locale
+        Kit.BuildFonts()
+        for _, key in ipairs({ "tab", "look", "behavior" }) do
+            pane(key)
+            check(true, locale .. ": " .. key .. " opens")
+        end
+    end
+    LOCALE = "enUS"
+    Kit.BuildFonts()
+end)
