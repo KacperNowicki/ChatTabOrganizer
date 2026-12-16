@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7 - 2026-12-16
+
+- Fixed an error when your chat windows were updated during a boss fight, Mythic+ run or PvP match while you're in a community. 0.3.6 only fixed part of it.
+
 ## 0.3.6 - 2026-12-05
 
 - Fixed an error when your chat windows were updated during combat or a boss fight while you're in a community.

@@ -929,7 +929,9 @@ function addon:GetJoinedChannels()
     local index = 1
     while index <= #values do
         local number, name = values[index], values[index + 1]
-        if type(number) == "number" and type(name) == "string" then
+        if issecretvalue and (issecretvalue(number) or issecretvalue(name)) then
+            index = index + 3 -- can't be read in restricted moments, so it is left alone
+        elseif type(number) == "number" and type(name) == "string" then
             local entry = { number = number, name = name }
             if C_ChatInfo and C_ChatInfo.GetChannelInfoFromIdentifier then
                 local ok, info = pcall(C_ChatInfo.GetChannelInfoFromIdentifier, name)
@@ -999,14 +1001,15 @@ local function GetCommunityChannels()
                 else
                     channelName = ("Community:%s:%s"):format(tostring(club.clubId), tostring(stream.streamId))
                 end
-                -- In restricted moments (combat, encounters...) the channel number
-                -- comes back secret and can't be compared. The stream may be joined,
-                -- so keep it rather than drop it from the windows.
-                local channelID = GetChannelName(channelName)
-                if issecretvalue and issecretvalue(channelID) then
-                    AddUnique(channels, channelName)
-                elseif type(channelID) == "number" and channelID > 0 then
-                    AddUnique(channels, channelName)
+                -- In restricted moments (encounters, Mythic+, PvP matches) the stream, and with
+                -- it the name, comes back secret and can't be read. SyncFrame leaves it alone then.
+                if not (issecretvalue and issecretvalue(channelName)) then
+                    local channelID = GetChannelName(channelName)
+                    if issecretvalue and issecretvalue(channelID) then
+                        AddUnique(channels, channelName)
+                    elseif type(channelID) == "number" and channelID > 0 then
+                        AddUnique(channels, channelName)
+                    end
                 end
             end
         end
@@ -1060,7 +1063,8 @@ local function SyncFrame(frame, tab, joinedList, communityList, knownChannels)
         local has = FrameHas(frame, "ContainsChannel", channelName)
         if wantChannels[lowered] and not has then
             FrameCall(frame, "AddChannel", channelName)
-        elseif not wantChannels[lowered] and has then
+        elseif not wantChannels[lowered] and has and not (tab.communities and channelName:find("^Community:")) then
+            -- A community may be missing from communityList in restricted moments.
             FrameCall(frame, "RemoveChannel", channelName)
         end
     end
