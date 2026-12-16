@@ -342,6 +342,7 @@ section("communities in a restricted moment", function()
         if name == "Community:7:1" then return 4 end
         return number(name)
     end
+    CHANNELS[#CHANNELS + 1] = { 4, "Community:7:1" }   -- the game lists communities as channels too
     local main = ns:GetTab("main")
     local before = main.communities
     main.communities = true
@@ -351,8 +352,18 @@ section("communities in a restricted moment", function()
     local ok, err = pcall(function() ns:Apply(); UI.Refresh() end)
     check(ok, "syncing in a boss fight raises no error", err)
     check(ChatFrame1:ContainsChannel("Community:7:1"), "and the window keeps the community")
+    CHANNELS[#CHANNELS][2] = secretName
+    ok, err = pcall(function() ns:Apply(); UI.Refresh() end)
+    check(ok and ChatFrame1:ContainsChannel("Community:7:1"), "also when the channel list hides the name", err)
+    CHANNELS[#CHANNELS][2] = "Community:7:1"
     restricted = false
+    UI.Changed()
+    check(ChatFrame1:ContainsChannel("Community:7:1"), "also after it")
+    main.communities = false
+    UI.Changed()
+    check(not ChatFrame1:ContainsChannel("Community:7:1"), "a tab without communities still lets go of it")
     main.communities = before
+    table.remove(CHANNELS)
     UI.Changed()
     C_Club.GetSubscribedClubs, C_Club.GetStreams, GetChannelName, issecretvalue, ChatFrameUtil = clubs, streams, number, isSecret, util
     UI.Refresh()

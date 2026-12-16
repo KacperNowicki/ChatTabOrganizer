@@ -927,7 +927,9 @@ function addon:GetJoinedChannels()
     local index = 1
     while index <= #values do
         local number, name = values[index], values[index + 1]
-        if type(number) == "number" and type(name) == "string" then
+        if issecretvalue and (issecretvalue(number) or issecretvalue(name)) then
+            index = index + 3 -- can't be read in restricted moments, so it is left alone
+        elseif type(number) == "number" and type(name) == "string" then
             local entry = { number = number, name = name }
             if C_ChatInfo and C_ChatInfo.GetChannelInfoFromIdentifier then
                 local ok, info = pcall(C_ChatInfo.GetChannelInfoFromIdentifier, name)
@@ -998,8 +1000,7 @@ local function GetCommunityChannels()
                     channelName = ("Community:%s:%s"):format(tostring(club.clubId), tostring(stream.streamId))
                 end
                 -- In restricted moments (encounters, Mythic+, PvP matches) the stream, and with
-                -- it the name, comes back secret and can't be read. Left out, the channel stays
-                -- as it is: syncing only touches the channels it is given.
+                -- it the name, comes back secret and can't be read. SyncFrame leaves it alone then.
                 if not (issecretvalue and issecretvalue(channelName)) then
                     local channelID = GetChannelName(channelName)
                     if issecretvalue and issecretvalue(channelID) then
@@ -1060,7 +1061,8 @@ local function SyncFrame(frame, tab, joinedList, communityList, knownChannels)
         local has = FrameHas(frame, "ContainsChannel", channelName)
         if wantChannels[lowered] and not has then
             FrameCall(frame, "AddChannel", channelName)
-        elseif not wantChannels[lowered] and has then
+        elseif not wantChannels[lowered] and has and not (tab.communities and channelName:find("^Community:")) then
+            -- A community may be missing from communityList in restricted moments.
             FrameCall(frame, "RemoveChannel", channelName)
         end
     end
