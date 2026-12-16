@@ -132,13 +132,16 @@ local function BuildLines(key)
             end
         elseif sample.community and communities[1] then
             local number = GetChannelName(communities[1])
+            if Kit.IsSecret(number) then
+                number = nil -- in restricted moments: white, and no number
+            end
             local display = communities[1]
             if ChatFrameUtil and ChatFrameUtil.ResolveChannelName then
                 local ok, resolved = pcall(ChatFrameUtil.ResolveChannelName, communities[1])
                 display = ok and resolved or display
             end
-            local r, g, b = TypeColor("CHANNEL" .. tostring(number))
-            lines[#lines + 1] = { "[" .. tostring(number) .. ". " .. display .. "] " .. sample.text(), r, g, b }
+            local r, g, b = TypeColor("CHANNEL" .. (number or ""))
+            lines[#lines + 1] = { "[" .. (number and number .. ". " or "") .. display .. "] " .. sample.text(), r, g, b }
         end
     end
     return lines
@@ -649,26 +652,25 @@ function UI.BuildPreview(parent)
             tabs[index]:Hide()
         end
 
-        -- Shrink the tabs with labels if they don't fit.
-        local available = WIDTH
-        local shrink = 1
-        if total > available then
-            local flexible = 0 -- what the tabs have above their minimum
+        -- If they don't fit, the widest tab gives way first, so as few names as possible are cut.
+        while total > WIDTH do
+            local widest
             for index, item in ipairs(items) do
-                if item.kind ~= "ghost" and item.kind ~= "plus" then
-                    flexible = flexible + natural[index] - TAB_MIN
+                if item.kind ~= "ghost" and item.kind ~= "plus" and natural[index] > (widest and natural[widest] or TAB_MIN) then
+                    widest = index
                 end
             end
-            shrink = math.max(0, (flexible - (total - available)) / math.max(1, flexible))
+            if not widest then
+                break
+            end
+            natural[widest] = natural[widest] - S.xs
+            total = total - S.xs
         end
 
         local x = 0
         for index, item in ipairs(items) do
             local button = tabs[index]
             local width = natural[index]
-            if item.kind ~= "ghost" and item.kind ~= "plus" then
-                width = TAB_MIN + math.floor((width - TAB_MIN) * shrink / S.xs) * S.xs
-            end
             button:SetWidth(width)
             button:ClearAllPoints()
             button:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", x, 0)

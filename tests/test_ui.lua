@@ -54,6 +54,20 @@ local function reveal(frame)
     end
     error("could not scroll to it", 2)
 end
+local function textRegion(text)
+    for _, frame in ipairs(Descendants(window)) do
+        if frame:IsVisible() then
+            for _, region in ipairs(frame._regions or {}) do
+                if region._kind == "FontString" and region:IsVisible() and plain(region:GetText()) == text then return region end
+            end
+        end
+    end
+    error("no text: " .. text, 2)
+end
+-- The first text ends above the second, without a new layout in between.
+local function apart(upper, lower)
+    check(textRegion(upper):GetBottom() >= textRegion(lower):GetTop(), "not drawn over each other: " .. upper)
+end
 local function pane(key)
     UI.state.pane = key
     UI.Refresh()
@@ -122,7 +136,7 @@ local function audit(where)
                     local crowded = frame.kind and ns.IsCombatLogShown()
                     if region:IsTruncated() and not PLAYERS_OWN[text] and not crowded then cut[#cut + 1] = text end
                     local l = region:GetLeft()
-                    if l and (l < left or l + region:GetStringWidth() > right) then outside[#outside + 1] = text end
+                    if l and (l < left or l + (region:GetNumPoints() > 0 and region._wrap and region:GetWidth() or region:GetStringWidth()) > right) then outside[#outside + 1] = text end
                 end
             end
             if frame._kind == "Button" or frame._kind == "EditBox" then
@@ -234,6 +248,7 @@ section("channels not joined", function()
     local input = find(window, function(f) return f.placeholder and f.placeholder:GetText() == "Add a channel" end, "channel box")
     SimClick(reveal(button("Add")))
     check(input.hasError, "an empty channel name marks the box")
+    apart("Type a channel name first.", "Trade also matches Trade - City.")
     audit("an error under a box")
     SimType(input, "Lfg")
     check(not input.hasError, "typing clears the mistake")
@@ -275,6 +290,42 @@ section("the strip", function()
         if ns:GetTab(key) then ns:DeleteTab(key) end
     end
     UI.Changed()
+end)
+
+section("a strip that is slightly too full", function()
+    ns:CreateCustomTab(nil, ns.TAB_TEMPLATES[1])
+    ns:RenameTab("custom1", "Raid")
+    UI.Refresh()
+    local used, cut, plus = 0, 0, tabButton("plus")
+    for _, frame in ipairs(Descendants(window)) do
+        if frame:IsVisible() and frame._kind == "Button" and frame.kind and frame.key then
+            used = used + 1
+            if frame.kind ~= "plus" and frame.label:IsTruncated() then cut = cut + 1 end
+        end
+    end
+    check(plus:GetRight() <= plus:GetParent():GetRight(), "it fits", used .. " tabs")
+    check(cut <= 3, "only the widest names are cut", cut)
+    ns:DeleteTab("custom1")
+    UI.Changed()
+end)
+
+section("a secret community number", function()
+    local names, number = ns.GetCommunityChannels, GetChannelName
+    ns.GetCommunityChannels = function() return { "Community:1:1" } end
+    -- Joining it to text gives a secret text, and looking that up is an error.
+    local secret = setmetatable({}, { __tostring = function() error("a secret was used as text", 0) end })
+    local isSecret = issecretvalue
+    issecretvalue = function(v) return rawequal(v, secret) or isSecret(v) end
+    GetChannelName = function(name) if name == "Community:1:1" then return secret end return number(name) end
+    local tab = ns:GetTab("communities") or ns:GetTab("main")
+    local before = tab.communities
+    tab.communities = true
+    UI.Select(ns:GetTab("communities") and "communities" or "main")
+    local ok, err = pcall(UI.Refresh)
+    check(ok, "the preview is still drawn", err)
+    tab.communities = before
+    ns.GetCommunityChannels, GetChannelName, issecretvalue = names, number, isSecret
+    UI.Refresh()
 end)
 
 section("menus", function()
@@ -421,6 +472,19 @@ section("profiles", function()
     Advance(0.1)
     eq(#ns:ListProfiles(), 1, "then it is gone")
     check(dialog():IsShown() and dialog().content.rows ~= nil, "and the list is back")
+    SimEscape()
+    for i = 1, 12 do ns:NewProfile("Extra " .. i, "Default") end
+    UI.ShowManageProfiles()
+    settle()
+    local box = dialog().box
+    check(box:GetHeight() <= window:GetHeight(), "thirteen profiles stay inside the window", box:GetHeight())
+    local list = dialog().content.list
+    for _ = 1, 20 do SimWheel(list, -1) end
+    local last = dialog().content.rows[13]
+    check(last:GetBottom() >= list:GetBottom() - 0.5 and last:GetTop() <= list:GetTop(), "the last one is in reach")
+    for i = 1, 12 do ns:DeleteProfile("Extra " .. i) end
+    UI.ShowManageProfiles()
+    settle()
     SimHover(dialog().content.rows[1].delete)
     local tip = find(window, function(f) return f.title and f.text and f:GetFrameStrata() == "TOOLTIP" end, "tooltip")
     eq(tip.text:GetText(), "You need at least one profile.", "the last one can't be, and says so")

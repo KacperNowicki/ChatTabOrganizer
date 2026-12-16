@@ -384,7 +384,7 @@ local function BuildTabPane(pane)
         end
         y = y + H.lg
         Place(nameError, content, x, y + S.xs)
-        y = y + ((nameError:GetText() or "") ~= "" and S.xxl or S.sm)
+        y = y + S.xxl -- an error can appear without a new layout
 
         Place(badge, content, x, y)
         if isMain then
@@ -521,7 +521,7 @@ local function BuildTabPane(pane)
         addButton:SetPoint("LEFT", addInput, "RIGHT", S.sm, 0)
         y = y + H.md
         Place(addError, content, x, y + S.xs)
-        y = y + ((addError:GetText() or "") ~= "" and S.xxl or S.sm)
+        y = y + S.xxl
         Place(hint, content, x, y)
         y = y + S.lg
 
@@ -609,16 +609,6 @@ local function BuildLookPane(pane)
         return items
     end)
     fontDropdown:SetPoint("RIGHT", -PAD, 0)
-    -- Every font in the list is drawn in itself. The kit's menu sets its own font again each time it opens.
-    fontDropdown:HookScript("OnClick", function(self)
-        if Kit.IsMenuOpenFor(self) then
-            for _, row in ipairs(_G[Kit.ADDON .. "KitMenu"].rows) do
-                if row.item and row.item.font then
-                    row.label:SetFont(row.item.font, 14, "")
-                end
-            end
-        end
-    end)
 
     local sizeRow = Row(content, "Font Size")
     local size = Kit.Slider(sizeRow, 140, 8, 24, 1, function(value)

@@ -579,7 +579,8 @@ local function boundedWidth(fs)
 end
 function FontString:GetStringWidth()
     self_(self, "FontString")
-    local bounded = boundedWidth(self)
+    -- As in the game: the length on one line, also when the text wraps.
+    local bounded = not self._wrap and boundedWidth(self)
     return bounded and math.min(bounded, textWidth(self)) or textWidth(self)
 end
 function FontString:GetStringHeight()
@@ -909,6 +910,7 @@ function ScrollFrame:SetScrollChild(child)
     child._scrollOwner = self
     self._child = child
 end
+function ScrollFrame:UpdateScrollChildRect() self_(self, "ScrollFrame") end
 function ScrollFrame:GetScrollChild() self_(self, "ScrollFrame"); return self._child end
 function ScrollFrame:GetVerticalScrollRange()
     self_(self, "ScrollFrame")

@@ -11,8 +11,8 @@
 --   Kit.Checkbox(parent, text[, onChange])  :SetValue(v) :GetValue()
 --   Kit.Slider(parent, width, min, max, step, format[, onChange])   :SetValue(v) :SetEnabled(on)
 --   Kit.Input(parent, width[, opts])        opts = { placeholder, height, search, onChange, onEnter }  :SetError(on)
---   Kit.ShowMenu(anchor, items[, minWidth, onClose])  Kit.HideMenu()
---   Kit.Dropdown(parent, width, getText, getItems)    :Refresh()
+--   Kit.ShowMenu(anchor, items[, minWidth, onClose, maxRows])  Kit.HideMenu()
+--   Kit.Dropdown(parent, width, getText, getItems[, maxRows])  :Refresh()
 --   Kit.Segmented(parent, options[, onChange])        :SetValue(v)
 --   Kit.Chip(parent)  :SetData(text, opts)   Kit.FlowLayout(chips, parent, left, top, width[, gap])
 --   Kit.Badge(parent) :SetCount(n[, tone])
@@ -521,6 +521,7 @@ function Kit.Slider(parent, width, minValue, maxValue, step, format, onChange)
     slider:SetMinMaxValues(minValue, maxValue)
     slider:SetValueStep(step)
     slider:SetObeyStepOnDrag(true)
+    slider:EnableMouse(true)
 
     local track = CreateFrame("Frame", nil, slider)
     track:SetHeight(S.xs)
@@ -687,6 +688,7 @@ local function EnsureMenu()
     Kit.Shadow(menu, "menu")
     menu.rows = {}
     menu.scroll = Kit.Scroll(menu) -- for a list taller than the screen
+    menu.scroll.wheelStep = H.md * 2 -- whole rows
     menu.scroll:SetPoint("TOPLEFT", MENU_PAD, -MENU_PAD)
     menu.scroll:SetPoint("BOTTOMRIGHT", -MENU_PAD, MENU_PAD)
     menu:EnableMouseWheel(true)
@@ -747,18 +749,23 @@ local function MenuRow(index)
 end
 
 -- Texts are never secret values: a menu has to measure them.
--- items: { text, note, checked, disabled, danger, header, separator, tooltip, func }
+-- items: { text, note, checked, disabled, danger, header, separator, tooltip, func,
+--          font = a font file to draw this item's text in (a list of fonts) }
 -- anchor: a region to open under, or nil to open at the cursor.
-function Kit.ShowMenu(anchor, items, minWidth, onClose)
+-- maxRows: a longer list scrolls. A list that scrolls opens with the ticked item in view.
+function Kit.ShowMenu(anchor, items, minWidth, onClose, maxRows)
     EnsureMenu()
     Kit.HideMenu()
+    if #items == 0 then
+        return
+    end
     Attach(menu)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu.anchor = anchor
     menu.onClose = onClose
 
     local width = minWidth or 160
-    local y = 0
+    local y, ticked = 0, nil
     for index, item in ipairs(items) do
         local row = MenuRow(index)
         row.item = item
@@ -767,9 +774,24 @@ function Kit.ShowMenu(anchor, items, minWidth, onClose)
         row.line:SetShown(item.separator and true or false)
         row.check:SetShown(item.checked and true or false)
         Kit.SetText(row.note, item.note)
-        row.note:SetShown(item.note ~= nil and not item.checked)
+        row.note:SetShown(item.note ~= nil)
+        row.note:ClearAllPoints()
+        row.note:SetPoint("RIGHT", item.checked and -(S.md + Kit.ICON.xs + S.sm) or -S.md, 0)
         row.label:SetShown(not item.separator)
-        Kit.SetRole(row.label, item.header and "caption" or "control")
+        local role = item.header and "caption" or "control"
+        if row.ownFont then
+            -- The same font object again may not undo a SetFont.
+            row.label:SetFont(Kit.Font(role):GetFont())
+            row.ownFont = nil
+        end
+        Kit.SetRole(row.label, role)
+        if item.font then
+            row.ownFont = true
+            pcall(row.label.SetFont, row.label, item.font, Kit.TYPE.body[2], "")
+            if not row.label:GetFont() then
+                Kit.SetRole(row.label, role) -- the file could not be read
+            end
+        end
         row.label:ClearAllPoints()
         row.label:SetPoint("LEFT", S.md, 0)
         Kit.SetText(row.label, item.header and string.upper(item.text) or (item.text or ""))
@@ -781,6 +803,9 @@ function Kit.ShowMenu(anchor, items, minWidth, onClose)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", menu.scroll.child, "TOPLEFT", 0, y)
         row:SetPoint("TOPRIGHT", menu.scroll.child, "TOPRIGHT", 0, y)
+        if item.checked and not ticked then
+            ticked = -y + height / 2
+        end
         y = y - height
 
         local needed = MENU_PAD * 2 + row.label:GetStringWidth() + S.md * 2 + Kit.ICON.xs + S.md
@@ -802,9 +827,9 @@ function Kit.ShowMenu(anchor, items, minWidth, onClose)
 
     width = Kit.Snap(math.min(width, math.max(MENU_MAX_WIDTH, minWidth or 0)))
     local screen = UIParent:GetHeight() * UIParent:GetEffectiveScale() / menu:GetEffectiveScale()
-    menu:SetSize(width, math.min(-y + MENU_PAD * 2, math.floor((screen - S.page) / S.xs) * S.xs))
+    local height = math.min(-y, math.floor((screen - S.page) / S.xs) * S.xs - MENU_PAD * 2, (maxRows or #items) * H.md)
+    menu:SetSize(width, height + MENU_PAD * 2)
     menu.scroll.child:SetWidth(width - MENU_PAD * 2)
-    menu.scroll:SetVerticalScroll(0)
     menu.scroll:SetContentHeight(-y)
     Kit.SizeDividers()
     local relative, left, top = anchor, 0, -S.xs
@@ -821,6 +846,16 @@ function Kit.ShowMenu(anchor, items, minWidth, onClose)
         menu:ClearAllPoints()
         menu:SetPoint("TOPLEFT", relative, "BOTTOMLEFT", left, value)
     end, true, true)
+    -- Opens on a whole row: the last one that starts at or above where the ticked item is centred.
+    local target, start, offset = (ticked or 0) - height / 2, 0, 0
+    for index = 1, #items do
+        if offset <= target then
+            start = offset
+        end
+        offset = offset + menu.rows[index]:GetHeight()
+    end
+    menu.scroll:SetVerticalScroll(Kit.Clamp(start, 0, -y - height))
+    menu.scroll.UpdateBar()
     Kit.PushEscape(MENU_NAME)
 end
 
@@ -839,7 +874,7 @@ end
 -- Dropdown
 ---------------------------------------------------------------------------
 
-function Kit.Dropdown(parent, width, getText, getItems)
+function Kit.Dropdown(parent, width, getText, getItems, maxRows)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(width, H.md)
     button.border = Kit.Shape(button, "BACKGROUND", 1, 0, R.md)
@@ -881,14 +916,18 @@ function Kit.Dropdown(parent, width, getText, getItems)
             Kit.HideMenu()
             return
         end
+        local items = getItems()
+        if not items or #items == 0 then
+            return
+        end
         self.open = true
         Kit.Tween(self, Kit.DUR.base, self.angle or 0, math.pi, turn, true, true)
         paint()
-        Kit.ShowMenu(self, getItems(), width, function()
+        Kit.ShowMenu(self, items, width, function()
             button.open = false
             Kit.Tween(button, Kit.DUR.short, button.angle, 0, turn, true)
             paint()
-        end)
+        end, maxRows)
     end)
     button:SetScript("OnDisable", function(self) self:SetAlpha(0.4); paint() end)
     button:SetScript("OnEnable", function(self) self:SetAlpha(1); paint() end)
@@ -1370,7 +1409,7 @@ function Kit.Scroll(parent)
 
     scroll:SetScript("OnMouseWheel", function(self, delta)
         local range = self:GetVerticalScrollRange()
-        self:SetVerticalScroll(Kit.Clamp(self:GetVerticalScroll() - delta * WHEEL_STEP, 0, range))
+        self:SetVerticalScroll(Kit.Clamp(self:GetVerticalScroll() - delta * (self.wheelStep or WHEEL_STEP), 0, range))
         update()
     end)
     scroll:SetScript("OnSizeChanged", function(self, width)
@@ -1395,6 +1434,12 @@ function Kit.Scroll(parent)
 
     function scroll:SetContentHeight(height)
         child:SetHeight(math.max(1, height))
+        scroll:UpdateScrollChildRect() -- or the range is the old one until the next frame
+        -- A list that got shorter must not stay scrolled past its end.
+        local range = math.max(0, height - scroll:GetHeight())
+        if scroll:GetVerticalScroll() > range then
+            scroll:SetVerticalScroll(range)
+        end
         update()
     end
 

@@ -124,21 +124,26 @@ end
 
 local manageContent
 local ROW_HEIGHT = Kit.ROW.rich
+local MAX_ROWS = 6 -- more profiles scroll
 
 local function ShowManageProfiles()
     if not manageContent then
         manageContent = CreateFrame("Frame", nil, window)
         manageContent.rows = {}
+        manageContent.list = Kit.Scroll(manageContent)
+        manageContent.list:SetPoint("TOPLEFT")
     end
     local content = manageContent
     local names = addon:ListProfiles()
     local mine = addon:GetProfileName()
     local width = 480
+    local listHeight = math.min(#names, MAX_ROWS) * ROW_HEIGHT
+    content.list:SetSize(width, listHeight)
 
     for index, name in ipairs(names) do
         local row = content.rows[index]
         if not row then
-            row = CreateFrame("Frame", nil, content)
+            row = CreateFrame("Frame", nil, content.list.child)
             row:SetHeight(ROW_HEIGHT)
             row.name = Kit.Text(row, "heading")
             row.name:SetPoint("TOPLEFT", 0, -S.xs)
@@ -159,9 +164,9 @@ local function ShowManageProfiles()
             row.line:SetPoint("BOTTOMRIGHT")
             content.rows[index] = row
         end
-        row:SetWidth(width)
+        row:SetWidth(#names > MAX_ROWS and width - S.lg or width) -- room for the scrollbar
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
+        row:SetPoint("TOPLEFT", content.list.child, "TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
         Kit.SetText(row.name, name)
         local users = addon:ProfileUsers(name)
         for userIndex, user in ipairs(users) do
@@ -209,7 +214,9 @@ local function ShowManageProfiles()
         content.rows[index]:Hide()
     end
 
-    local y = #names * ROW_HEIGHT + S.md
+    content.list:SetContentHeight(#names * ROW_HEIGHT)
+
+    local y = listHeight + S.md
     if not content.newButton then
         content.newButton = Kit.Button(content, "New Profile", { size = "md" })
         content.copySection = Kit.Section(content, "Copy Settings")
