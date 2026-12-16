@@ -1,10 +1,17 @@
 local _, addon = ...
 local UI = addon.UI
-local C = UI.C
+local Kit = addon.Kit
+local C = Kit.C
+local S, H = Kit.SPACE, Kit.HEIGHT
 
 local PANE_WIDTH = 384
-local CONTENT_WIDTH = PANE_WIDTH - 32
+local PAD = S.lg
+local CONTENT_WIDTH = PANE_WIDTH - PAD * 2
 local LABEL_COLUMN = 84
+local CHIP_MAX = 220 -- the kit's widest chip
+local TAB_BAR = 36     -- Tab, Appearance, Behavior
+local ACTION_BAR = 48  -- move, duplicate, delete
+local TEXT_IN_ROW = S.xs -- puts a line of text in the middle of a chip row
 
 local function DotColor(colorType)
     local info = ChatTypeInfo and ChatTypeInfo[colorType]
@@ -23,22 +30,32 @@ local function SuffixFor(names)
     return nil
 end
 
+-- A chip that also says which other tabs show the same thing. The chip's own label comes first:
+-- a name too long for what is left becomes a count, then nothing. The tooltip has the names.
+local function SetChip(chip, text, others, opts)
+    chip:SetData(text, opts)
+    for _, suffix in ipairs({ SuffixFor(others), #others == 1 and "in 1 tab" or nil }) do
+        chip.count:SetText(suffix)
+        if not Kit.NeedsGameFont(suffix) and chip:GetWidth() + chip.count:GetStringWidth() + S.sm <= CHIP_MAX then
+            opts.count = suffix
+            chip:SetData(text, opts)
+            break
+        end
+    end
+    chip.tip = #others > 0 and ("Also in " .. table.concat(others, ", ") .. ".") or nil
+end
+
 local function Badge(parent)
     local badge = CreateFrame("Frame", nil, parent)
-    badge:SetHeight(18)
-    badge.bg = UI.Shape(badge, "BACKGROUND", 1, 0, 9)
-    badge.text = UI.Text(badge, 10, "semibold", 0.6)
+    badge:SetHeight(H.xs)
+    badge.bg = Kit.Shape(badge, "BACKGROUND", 1, 0, H.xs / 2)
+    badge.text = Kit.Text(badge, "caption")
     badge.text:SetPoint("CENTER")
     function badge:Set(text, accent)
         self.text:SetText(string.upper(text))
-        self:SetWidth(self.text:GetStringWidth() + 16)
-        if accent then
-            self.bg:SetColor(UI.Blend(C.accent, 0.16, C.panel))
-            self.text:SetTextColor(C.accentHover[1], C.accentHover[2], C.accentHover[3], 1)
-        else
-            self.bg:SetColor(UI.Blend({ 1, 1, 1, 1 }, 0.06, C.panel))
-            self.text:SetTextColor(1, 1, 1, 0.6)
-        end
+        self:SetWidth(Kit.Snap(self.text:GetStringWidth() + S.lg))
+        self.bg:SetColor(accent and C.accentWash or C.controlHover)
+        Kit.SetTone(self.text, accent and "accentText" or "text2")
     end
     return badge
 end
@@ -48,30 +65,33 @@ local function Place(region, parent, x, y)
     region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
 end
 
--- Two-column setting row like the reference: label (and description) left, control right.
+-- Two-column setting row: label (and description) left, control right, a line under it.
 local function Row(parent, label, description)
     local row = CreateFrame("Frame", nil, parent)
-    row.bg = row:CreateTexture(nil, "BACKGROUND")
-    row.bg:SetAllPoints()
-    row.label = UI.Text(row, 13, "regular", 0.92)
-    row.description = UI.Text(row, 11, "regular", 0.5)
-    row.description:SetWordWrap(true)
+    row.label = Kit.Text(row, "small", "text1")
     row.label:SetText(label)
+    row.description = Kit.Text(row, "small", "text2")
+    row.description:SetWordWrap(true)
     row.description:SetText(description or "")
-    row:SetHeight(description and 54 or 40)
-    row.label:SetPoint("TOPLEFT", 16, description and -10 or -13)
-    row.description:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -3)
-    row.description:SetWidth(PANE_WIDTH - 32 - 120)
-    function row:SetIndex(index)
-        self.bg:SetColorTexture(0, 0, 0, index % 2 == 1 and 0.10 or 0.20)
+    if description then
+        row.description:SetWidth(CONTENT_WIDTH - 52) -- clear of a switch at the right
+        row.label:SetPoint("TOPLEFT", PAD, -S.sm)
+        row.description:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -S.half)
+        row:SetHeight(Kit.Snap(math.max(Kit.ROW.rich,
+            row.label:GetStringHeight() + S.half + row.description:GetStringHeight() + S.sm * 2)))
+    else
+        row.label:SetPoint("LEFT", PAD, 0)
+        row:SetHeight(Kit.ROW.comfy)
     end
+    row.line = Kit.Divider(row)
+    row.line:SetPoint("BOTTOMLEFT", PAD, 0)
+    row.line:SetPoint("BOTTOMRIGHT", -PAD, 0)
     return row
 end
 
 local function StackRows(parent, rows, top)
     local y = top
-    for index, row in ipairs(rows) do
-        row:SetIndex(index)
+    for _, row in ipairs(rows) do
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
         row:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, -y)
@@ -85,51 +105,44 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildTabPane(pane)
-    local scroll = UI.Scroll(pane)
+    local scroll = Kit.Scroll(pane)
     scroll:SetPoint("TOPLEFT")
-    scroll:SetPoint("BOTTOMRIGHT", 0, 48)
+    scroll:SetPoint("BOTTOMRIGHT", 0, ACTION_BAR)
     local content = scroll.child
 
     local actionBar = CreateFrame("Frame", nil, pane)
     actionBar:SetPoint("BOTTOMLEFT")
     actionBar:SetPoint("BOTTOMRIGHT")
-    actionBar:SetHeight(48)
-    local barBg = actionBar:CreateTexture(nil, "BACKGROUND")
-    barBg:SetAllPoints()
-    barBg:SetColorTexture(C.panel[1], C.panel[2], C.panel[3], 1)
-    local barLine = UI.Line(actionBar, 0.06)
-    barLine:SetHeight(1)
+    actionBar:SetHeight(ACTION_BAR)
+    local barLine = Kit.Divider(actionBar)
     barLine:SetPoint("TOPLEFT")
     barLine:SetPoint("TOPRIGHT")
 
-    local moveLeft = UI.IconButton(actionBar, "chevron-left", 28, 14)
-    moveLeft:SetPoint("LEFT", 12, 0)
-    local moveRight = UI.IconButton(actionBar, "chevron-right", 28, 14)
-    moveRight:SetPoint("LEFT", moveLeft, "RIGHT", 4, 0)
-    UI.AttachTip(moveLeft, "Move Left")
-    UI.AttachTip(moveRight, "Move Right")
-    local deleteButton = UI.Button(actionBar, "Delete Tab", "danger", 104, 28)
-    deleteButton:SetPoint("RIGHT", -16, 0)
-    local duplicateButton = UI.Button(actionBar, "Duplicate", "secondary", 96, 28)
-    duplicateButton:SetPoint("RIGHT", deleteButton, "LEFT", -8, 0)
-    local deleteHit = CreateFrame("Frame", nil, actionBar)
-    deleteHit:SetAllPoints(deleteButton)
-    deleteHit:SetFrameLevel(deleteButton:GetFrameLevel() + 2)
-    UI.AttachTip(deleteHit, "Default tabs can be turned off but not deleted.")
+    local moveLeft = Kit.IconButton(actionBar, "chevron-left", { iconSize = Kit.ICON.xs, tip = "Move Left" })
+    moveLeft:SetPoint("LEFT", S.sm, 0)
+    local moveRight = Kit.IconButton(actionBar, "chevron-right", { iconSize = Kit.ICON.xs, tip = "Move Right" })
+    moveRight:SetPoint("LEFT", moveLeft, "RIGHT", S.xs, 0)
+    local deleteButton = Kit.Button(actionBar, "Delete Tab", { variant = "danger", size = "md" })
+    deleteButton:SetPoint("RIGHT", -PAD, 0)
+    Kit.AttachTip(deleteButton, function(self)
+        return not self:IsEnabled() and "Default tabs can be turned off but not deleted." or nil
+    end)
+    local duplicateButton = Kit.Button(actionBar, "Duplicate", { size = "md" })
+    duplicateButton:SetPoint("RIGHT", deleteButton, "LEFT", -S.sm, 0)
 
     -- Header: name, on/off, kind
-    local nameInput = UI.Input(content, 236, 32, "Tab name", 14)
-    local showLabel = UI.Text(content, 12, "regular", 0.7)
+    local nameInput = Kit.Input(content, 236, { height = H.lg, placeholder = "Tab name" })
+    local showLabel = Kit.Text(content, "small", "text1")
     showLabel:SetText("Show Tab")
-    local showToggle = UI.Toggle(content, function(value)
+    local showToggle = Kit.Switch(content, function(value)
         addon:SetTabEnabled(UI.state.sel, value)
         UI.Changed({ reorder = true })
     end)
-    UI.AttachTip(showToggle, "Off closes this tab and keeps its settings.")
-    local nameError = UI.Text(content, 11, "regular", 1)
-    nameError:SetTextColor(C.dangerText[1], C.dangerText[2], C.dangerText[3], 1)
+    Kit.AttachTip(showToggle, "Off closes this tab and keeps its settings.")
+    local nameError = Kit.Text(content, "small", "dangerText")
     local badge = Badge(content)
-    local stateText = UI.Text(content, 11, "regular", 0.5)
+    local stateText = Kit.Text(content, "small", "text2")
+    stateText:SetWordWrap(true)
 
     local function CommitName(self)
         local key = UI.state.sel
@@ -158,49 +171,49 @@ local function BuildTabPane(pane)
     end)
 
     -- Messages
-    local messagesSection = UI.Section(content, "Messages")
-    local clearLink = UI.Link(content, "Clear")
+    local messagesSection = Kit.Section(content, "Messages")
+    local clearLink = Kit.Link(content, "Clear")
     clearLink:SetScript("OnClick", function()
         addon:ClearTabMessages(UI.state.sel)
         UI.Changed()
     end)
     local groupLabels = {}
     for _, group in ipairs(addon.MESSAGE_GROUPS) do
-        local label = UI.Text(content, 11, "regular", 0.45)
+        local label = Kit.Text(content, "small", "text3")
         label:SetText(group)
         groupLabels[group] = label
     end
     local typeChips = {}
     for index, messageType in ipairs(addon.MESSAGE_TYPES) do
-        local chip = UI.Chip(content)
+        local chip = Kit.Chip(content)
         chip.messageType = messageType
         chip:SetScript("OnClick", function(self)
             local key = UI.state.sel
             addon:SetTabMessageType(key, self.messageType, not addon:TabHasMessageType(key, self.messageType))
             UI.Changed()
         end)
-        UI.AttachTip(chip, function(self) return self.tip end)
+        Kit.AttachTip(chip, function(self) return self.tip end)
         typeChips[index] = chip
     end
 
     -- Channels
-    local channelsSection = UI.Section(content, "Channels")
-    local joinedLabel = UI.Text(content, 11, "regular", 0.45)
+    local channelsSection = Kit.Section(content, "Channels")
+    local joinedLabel = Kit.Text(content, "small", "text3")
     joinedLabel:SetText("Joined")
-    local noChannels = UI.Text(content, 12, "regular", 0.45)
+    local noChannels = Kit.Text(content, "small", "text3")
     noChannels:SetText("You're not in any channels.")
-    local communitiesLabel = UI.Text(content, 11, "regular", 0.45)
+    local communitiesLabel = Kit.Text(content, "small", "text3")
     communitiesLabel:SetText("Communities")
-    local notJoinedLabel = UI.Text(content, 11, "regular", 0.45)
+    local notJoinedLabel = Kit.Text(content, "small", "text3")
     notJoinedLabel:SetText("Not Joined")
     local channelChips = {}
-    local communityChip = UI.Chip(content)
+    local communityChip = Kit.Chip(content)
     communityChip:SetScript("OnClick", function()
         local key = UI.state.sel
         addon:SetTabCommunities(key, not addon:GetTab(key).communities)
         UI.Changed()
     end)
-    UI.AttachTip(communityChip, function(self) return self.tip end)
+    Kit.AttachTip(communityChip, function(self) return self.tip end)
 
     local notJoinedRows = {}
     local function NotJoinedRow(index)
@@ -209,15 +222,15 @@ local function BuildTabPane(pane)
             return row
         end
         row = CreateFrame("Frame", nil, content)
-        row:SetSize(CONTENT_WIDTH - LABEL_COLUMN, 28)
-        row.name = UI.Text(row, 13, "regular", 0.8)
-        row.name:SetPoint("LEFT")
-        row.remove = UI.IconButton(row, "close", 22, 10)
+        row:SetSize(CONTENT_WIDTH - LABEL_COLUMN, H.sm)
+        row.remove = Kit.IconButton(row, "close", { size = H.sm, iconSize = Kit.ICON.xs, tip = "Remove from this tab" })
         row.remove:SetPoint("RIGHT")
-        UI.AttachTip(row.remove, "Remove from this tab")
-        row.join = UI.Button(row, "Join", "secondary", 56, 22)
-        row.join:SetPoint("RIGHT", row.remove, "LEFT", -6, 0)
-        UI.AttachTip(row.join, "You're not in this channel yet.")
+        row.join = Kit.Button(row, "Join", { size = "sm" })
+        row.join:SetPoint("RIGHT", row.remove, "LEFT", -S.xs, 0)
+        row.name = Kit.Text(row, "small", "text1")
+        row.name:SetPoint("LEFT")
+        row.name:SetPoint("RIGHT", row.join, "LEFT", -S.sm, 0)
+        Kit.AttachTip(row.join, "You're not in this channel yet.")
         row.join:SetScript("OnClick", function(self)
             addon:JoinChannel(row.channel)
             UI.SetStatus("Joining " .. row.channel .. "...")
@@ -230,11 +243,10 @@ local function BuildTabPane(pane)
         return row
     end
 
-    local addInput = UI.Input(content, CONTENT_WIDTH - 84, 28, "Add a channel")
-    local addButton = UI.Button(content, "Add", "secondary", 76, 28)
-    local addError = UI.Text(content, 11, "regular", 1)
-    addError:SetTextColor(C.dangerText[1], C.dangerText[2], C.dangerText[3], 1)
-    local hint = UI.Text(content, 11, "regular", 0.45)
+    local addInput = Kit.Input(content, CONTENT_WIDTH - 84, { placeholder = "Add a channel" })
+    local addButton = Kit.Button(content, "Add", { size = "md", width = 76 })
+    local addError = Kit.Text(content, "small", "dangerText")
+    local hint = Kit.Text(content, "small", "text3")
     hint:SetText("Trade also matches Trade - City.")
 
     local function AddChannel()
@@ -266,32 +278,31 @@ local function BuildTabPane(pane)
 
     -- Combat Log view
     local combat = CreateFrame("Frame", nil, content)
-    combat:SetPoint("TOPLEFT")
+    combat:SetPoint("TOPLEFT", PAD, -PAD)
     combat:SetSize(CONTENT_WIDTH, 220)
-    local combatTitle = UI.Text(combat, 16, "semibold", 0.95)
-    combatTitle:SetPoint("TOPLEFT", 0, -6)
-    combatTitle:SetText(COMBAT_LOG or "Combat Log")
+    local combatTitle = Kit.Text(combat, "title")
+    combatTitle:SetPoint("TOPLEFT")
+    Kit.SetText(combatTitle, COMBAT_LOG or "Combat Log")
     local combatBadge = Badge(combat)
-    combatBadge:SetPoint("LEFT", combatTitle, "RIGHT", 10, 0)
+    combatBadge:SetPoint("LEFT", combatTitle, "RIGHT", S.sm, 0)
     combatBadge:Set("Blizzard")
-    local combatNote = UI.Text(combat, 12, "regular", 0.55)
+    local combatNote = Kit.Text(combat, "small", "text2")
     combatNote:SetWordWrap(true)
     combatNote:SetWidth(CONTENT_WIDTH)
-    combatNote:SetPoint("TOPLEFT", combatTitle, "BOTTOMLEFT", 0, -10)
+    combatNote:SetPoint("TOPLEFT", combatTitle, "BOTTOMLEFT", 0, -S.md)
     combatNote:SetText("Blizzard's combat log tab. Hiding it doesn't affect Details, DBM or other addons.")
     local combatRow = Row(combat, "Hide Combat Log", "Turn off to get the tab back.")
-    combatRow:SetIndex(1)
-    combatRow:SetPoint("TOPLEFT", combatNote, "BOTTOMLEFT", -16, -14)
+    combatRow:SetPoint("TOPLEFT", combatNote, "BOTTOMLEFT", -PAD, -S.sm)
     combatRow:SetWidth(PANE_WIDTH)
-    local combatToggle = UI.Toggle(combatRow, function(value)
+    local combatToggle = Kit.Switch(combatRow, function(value)
         addon:GetProfile().hideCombatLog = value
         UI.Changed()
     end)
-    combatToggle:SetPoint("RIGHT", -16, 0)
-    local combatNote2 = UI.Text(combat, 12, "regular", 0.55)
+    combatToggle:SetPoint("RIGHT", -PAD, 0)
+    local combatNote2 = Kit.Text(combat, "small", "text2")
     combatNote2:SetWordWrap(true)
     combatNote2:SetWidth(CONTENT_WIDTH)
-    combatNote2:SetPoint("TOPLEFT", combatRow, "BOTTOMLEFT", 16, -12)
+    combatNote2:SetPoint("TOPLEFT", combatRow, "BOTTOMLEFT", PAD, -S.md)
     combatNote2:SetText("Its XP and reputation lines aren't moved anywhere. To see them, turn on XP & Reputation in any tab, like Loot.")
 
     local tabWidgets = { nameInput, showLabel, showToggle, nameError, badge, stateText, messagesSection, clearLink,
@@ -349,8 +360,8 @@ local function BuildTabPane(pane)
         local tab = addon:GetTab(key)
         local kind = addon:TabKind(key)
         local isMain = kind == "main"
-        local x = 16
-        local y = 12
+        local x = PAD
+        local y = PAD
 
         Place(nameInput, content, x, y)
         if not nameInput:HasFocus() then
@@ -366,14 +377,14 @@ local function BuildTabPane(pane)
         else
             nameInput:SetWidth(236)
             showToggle:ClearAllPoints()
-            showToggle:SetPoint("RIGHT", content, "TOPLEFT", x + CONTENT_WIDTH, -(y + 16))
+            showToggle:SetPoint("RIGHT", content, "TOPLEFT", x + CONTENT_WIDTH, -(y + H.lg / 2))
             showLabel:ClearAllPoints()
-            showLabel:SetPoint("RIGHT", showToggle, "LEFT", -8, 0)
+            showLabel:SetPoint("RIGHT", showToggle, "LEFT", -S.sm, 0)
             showToggle:SetValue(tab.enabled)
         end
-        y = y + 32
-        Place(nameError, content, x, y + 3)
-        y = y + (nameError:GetText() ~= "" and 18 or 8)
+        y = y + H.lg
+        Place(nameError, content, x, y + S.xs)
+        y = y + ((nameError:GetText() or "") ~= "" and S.xxl or S.sm)
 
         Place(badge, content, x, y)
         if isMain then
@@ -388,21 +399,21 @@ local function BuildTabPane(pane)
         end
         if not isMain and tab.enabled and not addon:GetTabFrame(key) and addon:GetProfile().active then
             stateText:SetText("On, but its chat window isn't open. WoW allows " .. addon.NumChatWindows() .. " chat windows.")
-            stateText:SetTextColor(C.dangerText[1], C.dangerText[2], C.dangerText[3], 1)
+            Kit.SetTone(stateText, "dangerText")
         else
-            stateText:SetTextColor(1, 1, 1, 0.5)
+            Kit.SetTone(stateText, "text2")
         end
         stateText:ClearAllPoints()
-        stateText:SetPoint("LEFT", badge, "RIGHT", 8, 0)
-        stateText:SetWidth(CONTENT_WIDTH - badge:GetWidth() - 8)
-        y = y + 18 + 20
+        stateText:SetPoint("TOPLEFT", badge, "TOPRIGHT", S.sm, -S.half)
+        stateText:SetWidth(CONTENT_WIDTH - badge:GetWidth() - S.sm)
+        y = y + math.max(H.xs, Kit.Snap(stateText:GetStringHeight() + S.half)) + S.xxl
 
         -- Messages
         Place(messagesSection, content, x, y)
-        messagesSection:SetWidth(CONTENT_WIDTH - clearLink:GetWidth() - 8)
+        messagesSection:SetWidth(CONTENT_WIDTH - clearLink:GetWidth() - S.sm)
         clearLink:ClearAllPoints()
-        clearLink:SetPoint("LEFT", messagesSection, "RIGHT", 6, 0)
-        y = y + 16 + 10
+        clearLink:SetPoint("LEFT", messagesSection, "RIGHT", S.sm, 0)
+        y = y + S.lg + S.md
 
         local whispersPerPerson = addon:GetProfile().whispers == "person"
         for _, group in ipairs(addon.MESSAGE_GROUPS) do
@@ -411,12 +422,10 @@ local function BuildTabPane(pane)
                 if messageType.group == group and addon.MessageTypeAvailable(messageType) then
                     local chip = typeChips[index]
                     local others = addon:TabsShowing("type", messageType, key)
-                    chip:SetData(messageType.label, {
+                    SetChip(chip, messageType.label, others, {
                         on = addon:TabHasMessageType(key, messageType),
                         dot = DotColor(messageType.colorType),
-                        suffix = SuffixFor(others),
                     })
-                    chip.tip = #others > 0 and ("Also in " .. table.concat(others, ", ") .. ".") or nil
                     if whispersPerPerson and messageType.group == "Whispers" then
                         chip.tip = "Whispers open a tab per person. Change it in Behavior."
                     end
@@ -427,25 +436,25 @@ local function BuildTabPane(pane)
             if #chips > 0 then
                 local label = groupLabels[group]
                 label:Show()
-                Place(label, content, x, y + 6)
-                local height = UI.FlowLayout(chips, content, x + LABEL_COLUMN, y, CONTENT_WIDTH - LABEL_COLUMN)
-                y = y + height + 8
+                Place(label, content, x, y + TEXT_IN_ROW)
+                local height = Kit.FlowLayout(chips, content, x + LABEL_COLUMN, y, CONTENT_WIDTH - LABEL_COLUMN)
+                y = y + height + S.sm
             end
         end
 
         -- Channels
-        y = y + 12
+        y = y + S.lg
         Place(channelsSection, content, x, y)
         channelsSection:SetWidth(CONTENT_WIDTH)
-        y = y + 16 + 10
+        y = y + S.lg + S.md
 
-        Place(joinedLabel, content, x, y + 6)
+        Place(joinedLabel, content, x, y + TEXT_IN_ROW)
         local joined = addon:GetJoinedChannels()
         local chips = {}
         for index, channel in ipairs(joined) do
             local chip = channelChips[index]
             if not chip then
-                chip = UI.Chip(content)
+                chip = Kit.Chip(content)
                 chip:SetScript("OnClick", function(self)
                     local selected = UI.state.sel
                     local configured = addon:TabChannelFor(selected, self.channel)
@@ -456,40 +465,36 @@ local function BuildTabPane(pane)
                     end
                     UI.Changed()
                 end)
-                UI.AttachTip(chip, function(self) return self.tip end)
+                Kit.AttachTip(chip, function(self) return self.tip end)
                 channelChips[index] = chip
             end
             chip.channel = channel
             local others = addon:TabsShowing("channel", channel, key)
-            chip:SetData(channel.name, {
+            SetChip(chip, Kit.CODE.text3 .. channel.number .. ".|r " .. channel.name, others, {
                 on = addon:TabChannelFor(key, channel) ~= nil,
-                num = channel.number,
                 dot = DotColor("CHANNEL" .. channel.number),
-                suffix = SuffixFor(others),
             })
-            chip.tip = #others > 0 and ("Also in " .. table.concat(others, ", ") .. ".") or nil
             chip:Show()
             chips[#chips + 1] = chip
         end
         if #chips > 0 then
             noChannels:Hide()
-            y = y + UI.FlowLayout(chips, content, x + LABEL_COLUMN, y, CONTENT_WIDTH - LABEL_COLUMN) + 8
+            y = y + Kit.FlowLayout(chips, content, x + LABEL_COLUMN, y, CONTENT_WIDTH - LABEL_COLUMN) + S.sm
         else
             noChannels:Show()
-            Place(noChannels, content, x + LABEL_COLUMN, y + 5)
-            y = y + 24 + 8
+            Place(noChannels, content, x + LABEL_COLUMN, y + TEXT_IN_ROW)
+            y = y + H.sm + S.sm
         end
 
-        Place(communitiesLabel, content, x, y + 6)
+        Place(communitiesLabel, content, x, y + TEXT_IN_ROW)
         local communityOthers = addon:TabsShowing("communities", nil, key)
-        communityChip:SetData("All Communities", {
+        SetChip(communityChip, "All Communities", communityOthers, {
             on = tab.communities,
             dot = { 1, 0.69, 0.5 },
-            suffix = SuffixFor(communityOthers),
         })
         communityChip.tip = "Every community you're in, including ones you join later."
         Place(communityChip, content, x + LABEL_COLUMN, y)
-        y = y + 24 + 8
+        y = y + H.sm + S.sm
 
         local missing = {}
         for _, configured in ipairs(tab.channels) do
@@ -499,31 +504,30 @@ local function BuildTabPane(pane)
         end
         notJoinedLabel:SetShown(#missing > 0)
         if #missing > 0 then
-            Place(notJoinedLabel, content, x, y + 8)
+            Place(notJoinedLabel, content, x, y + TEXT_IN_ROW)
             for index, name in ipairs(missing) do
                 local row = NotJoinedRow(index)
                 row.channel = name
-                row.name:SetText(name)
+                Kit.SetText(row.name, name)
                 Place(row, content, x + LABEL_COLUMN, y)
                 row:Show()
-                y = y + 30
+                y = y + H.sm + S.sm
             end
-            y = y + 4
         end
 
-        y = y + 6
+        y = y + S.sm
         Place(addInput, content, x, y)
         addButton:ClearAllPoints()
-        addButton:SetPoint("LEFT", addInput, "RIGHT", 8, 0)
-        y = y + 28
-        Place(addError, content, x, y + 4)
-        y = y + (addError:GetText() ~= "" and 20 or 6)
+        addButton:SetPoint("LEFT", addInput, "RIGHT", S.sm, 0)
+        y = y + H.md
+        Place(addError, content, x, y + S.xs)
+        y = y + ((addError:GetText() or "") ~= "" and S.xxl or S.sm)
         Place(hint, content, x, y)
-        y = y + 24
+        y = y + S.lg
 
         -- Action bar
         actionBar:SetShown(not isMain)
-        scroll:SetPoint("BOTTOMRIGHT", 0, isMain and 0 or 48)
+        scroll:SetPoint("BOTTOMRIGHT", 0, isMain and 0 or ACTION_BAR)
         if not isMain then
             local order = addon:GetTabOrder()
             local index = addon.IndexOf(order, key)
@@ -531,10 +535,9 @@ local function BuildTabPane(pane)
             moveRight:SetEnabled(index < #order)
             duplicateButton:SetEnabled(#order < addon.MAX_TABS)
             deleteButton:SetEnabled(kind == "custom")
-            deleteHit:SetShown(kind ~= "custom")
         end
 
-        scroll:SetContentHeight(y + 8)
+        scroll:SetContentHeight(y + PAD)
     end
 end
 
@@ -543,12 +546,12 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildLookPane(pane)
-    local scroll = UI.Scroll(pane)
+    local scroll = Kit.Scroll(pane)
     scroll:SetAllPoints()
     local content = scroll.child
 
-    local note = UI.Text(content, 12, "regular", 0.55)
-    note:SetPoint("TOPLEFT", 16, -14)
+    local note = Kit.Text(content, "small", "text2")
+    note:SetPoint("TOPLEFT", PAD, -S.md)
     note:SetText("Applies to every chat window, whisper windows too.")
 
     local function appearance()
@@ -556,12 +559,12 @@ local function BuildLookPane(pane)
     end
 
     local styleRow = Row(content, "Style Chat Windows", "Off leaves each chat window's color and font as they are now.")
-    local styleToggle = UI.Toggle(styleRow, function(value)
+    local styleToggle = Kit.Switch(styleRow, function(value)
         appearance().enabled = value
         UI.Changed({ visualsOnly = true })
         pane:Refresh()
     end)
-    styleToggle:SetPoint("RIGHT", -16, 0)
+    styleToggle:SetPoint("RIGHT", -PAD, 0)
 
     local colorRow = Row(content, "Background Color")
     local swatch = UI.Swatch(colorRow, function() return appearance().background end, function(r, g, b, alpha)
@@ -569,20 +572,20 @@ local function BuildLookPane(pane)
         background.r, background.g, background.b, background.alpha = r, g, b, alpha
         addon:ApplyVisuals()
     end)
-    swatch:SetPoint("RIGHT", -16, 0)
+    swatch:SetPoint("RIGHT", -PAD, 0)
 
     local opacityRow = Row(content, "Background Opacity")
-    local opacity = UI.Slider(opacityRow, 140, 0, 100, 1, function(value)
+    local opacity = Kit.Slider(opacityRow, 140, 0, 100, 1, function(value)
         return string.format("%d%%", value)
     end, function(value)
         appearance().background.alpha = value / 100
         addon:ApplyVisuals()
         swatch:Refresh()
     end)
-    opacity:SetPoint("RIGHT", -16, 0)
+    opacity:SetPoint("RIGHT", -PAD, 0)
 
     local fontRow = Row(content, "Font")
-    local fontDropdown = UI.Dropdown(fontRow, 180, function()
+    local fontDropdown = Kit.Dropdown(fontRow, 180, function()
         return addon:GetFontOption(appearance().fontKey).label
     end, function()
         local items = { { header = true, text = "Built into WoW" } }
@@ -605,19 +608,29 @@ local function BuildLookPane(pane)
         end
         return items
     end)
-    fontDropdown:SetPoint("RIGHT", -16, 0)
+    fontDropdown:SetPoint("RIGHT", -PAD, 0)
+    -- Every font in the list is drawn in itself. The kit's menu sets its own font again each time it opens.
+    fontDropdown:HookScript("OnClick", function(self)
+        if Kit.IsMenuOpenFor(self) then
+            for _, row in ipairs(_G[Kit.ADDON .. "KitMenu"].rows) do
+                if row.item and row.item.font then
+                    row.label:SetFont(row.item.font, 14, "")
+                end
+            end
+        end
+    end)
 
     local sizeRow = Row(content, "Font Size")
-    local size = UI.Slider(sizeRow, 140, 8, 24, 1, function(value)
+    local size = Kit.Slider(sizeRow, 140, 8, 24, 1, function(value)
         return string.format("%d", value)
     end, function(value)
         appearance().fontSize = value
         addon:ApplyVisuals()
     end)
-    size:SetPoint("RIGHT", -16, 0)
+    size:SetPoint("RIGHT", -PAD, 0)
 
     local rows = { styleRow, colorRow, opacityRow, fontRow, sizeRow }
-    local bottom = StackRows(content, rows, 40)
+    local bottom = StackRows(content, rows, S.page)
 
     -- Covers the rows below Style Chat Windows while it's off.
     local blocker = CreateFrame("Frame", nil, content)
@@ -626,14 +639,14 @@ local function BuildLookPane(pane)
     blocker:SetFrameLevel(sizeRow:GetFrameLevel() + 10)
     blocker:EnableMouse(true)
 
-    local reset = UI.Link(content, "Reset Appearance", 11)
-    reset:SetPoint("TOPRIGHT", content, "TOPLEFT", PANE_WIDTH - 16, -(bottom + 16))
+    local reset = Kit.Link(content, "Reset Appearance")
+    reset:SetPoint("TOPRIGHT", content, "TOPLEFT", PANE_WIDTH - PAD, -(bottom + S.lg))
     reset:SetScript("OnClick", function()
         addon:ResetAppearance()
         addon:ApplyVisuals()
         pane:Refresh()
     end)
-    scroll:SetContentHeight(bottom + 48)
+    scroll:SetContentHeight(bottom + S.lg + H.xs + PAD)
 
     function pane:Refresh()
         local look = appearance()
@@ -644,7 +657,7 @@ local function BuildLookPane(pane)
         size:SetValue(look.fontSize)
         blocker:SetShown(not look.enabled)
         for index = 2, #rows do
-            rows[index]:SetAlpha(look.enabled and 1 or 0.35)
+            rows[index]:SetAlpha(look.enabled and 1 or 0.4)
         end
     end
 end
@@ -654,13 +667,15 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildBehaviorPane(pane)
-    local scroll = UI.Scroll(pane)
+    local scroll = Kit.Scroll(pane)
     scroll:SetAllPoints()
     local content = scroll.child
 
     local whispersRow = Row(content, "Whispers", "")
-    whispersRow:SetHeight(92)
-    local whispers = UI.Segmented(whispersRow, {
+    -- Room for two lines of description, so the choice stays put when the text changes.
+    whispersRow:SetHeight(112)
+    whispersRow.description:SetWidth(CONTENT_WIDTH)
+    local whispers = Kit.Segmented(whispersRow, {
         { text = "In Tabs", value = "tabs" },
         { text = "Tab per Person", value = "person" },
     }, function(value)
@@ -668,65 +683,65 @@ local function BuildBehaviorPane(pane)
         UI.Changed()
         pane:Refresh()
     end)
-    whispers:SetPoint("TOPLEFT", whispersRow.description, "BOTTOMLEFT", 0, -10)
+    whispers:SetPoint("BOTTOMLEFT", PAD, S.md)
 
     local combatRow = Row(content, "Hide Combat Log", "Hides the Combat Log tab. Turn off to get it back.")
-    local combatToggle = UI.Toggle(combatRow, function(value)
+    local combatToggle = Kit.Switch(combatRow, function(value)
         addon:GetProfile().hideCombatLog = value
         UI.Changed()
     end)
-    combatToggle:SetPoint("RIGHT", -16, 0)
+    combatToggle:SetPoint("RIGHT", -PAD, 0)
 
     local minimapRow = Row(content, "Minimap Button", "Click it to open these settings. Drag it to move it.")
-    local minimapToggle = UI.Toggle(minimapRow, function(value)
+    local minimapToggle = Kit.Switch(minimapRow, function(value)
         addon:SetMinimapButtonShown(value)
     end)
-    minimapToggle:SetPoint("RIGHT", -16, 0)
+    minimapToggle:SetPoint("RIGHT", -PAD, 0)
 
     local bottom = StackRows(content, { whispersRow, combatRow, minimapRow }, 0)
 
-    local actions = UI.Section(content, "Actions")
-    actions:SetPoint("TOPLEFT", content, "TOPLEFT", 16, -(bottom + 22))
+    local actions = Kit.Section(content, "Actions")
+    actions:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -(bottom + S.xxl))
     actions:SetWidth(CONTENT_WIDTH)
-    local apply = UI.Button(content, "Apply Now", "secondary", 166, 30)
-    apply:SetPoint("TOPLEFT", actions, "BOTTOMLEFT", 0, -12)
+    local apply = Kit.Button(content, "Apply Now", { width = 168 })
+    apply:SetPoint("TOPLEFT", actions, "BOTTOMLEFT", 0, -S.md)
     apply:SetScript("OnClick", function()
         addon:Apply(false, false, true)
         UI.Refresh()
         UI.SetStatus("Updated your tabs.")
     end)
-    local applyNote = UI.Text(content, 11, "regular", 0.5)
+    local applyNote = Kit.Text(content, "small", "text2")
     applyNote:SetWordWrap(true)
-    applyNote:SetWidth(CONTENT_WIDTH - 180)
-    applyNote:SetPoint("LEFT", apply, "RIGHT", 14, 0)
+    applyNote:SetWidth(168)
+    applyNote:SetPoint("TOPLEFT", apply, "TOPRIGHT", S.lg, 0)
     applyNote:SetText("Only needed after /resetchat or if another addon moved your tabs.")
 
-    local reset = UI.Section(content, "Reset")
-    reset:SetPoint("TOPLEFT", apply, "BOTTOMLEFT", 0, -24)
+    local reset = Kit.Section(content, "Reset")
+    reset:SetPoint("TOPLEFT", apply, "BOTTOMLEFT", 0, -S.page)
     reset:SetWidth(CONTENT_WIDTH)
-    local restore = UI.Button(content, "Restore Default Tabs", "secondary", 166, 30)
-    restore:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -12)
-    UI.AttachTip(restore, "Puts back the default tabs and deletes custom tabs.")
+    local restore = Kit.Button(content, "Restore Default Tabs", { width = 168 })
+    restore:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -S.md)
+    Kit.AttachTip(restore, "Puts back the default tabs and deletes custom tabs.")
     restore:SetScript("OnClick", function()
-        UI.Confirm("Restore Default Tabs", "Your tabs go back to the defaults. Custom tabs are deleted.", "Restore", false, function()
+        Kit.Confirm("Restore Default Tabs", "Your tabs go back to the defaults. Custom tabs are deleted.", "Restore", false, function()
             addon:RestoreDefaultTabs()
             UI.state.sel = "main"
             UI.Changed({ reorder = true })
             UI.SetStatus("Default tabs restored.")
         end)
     end)
-    local resetProfile = UI.Button(content, "Reset Profile", "danger", 166, 30)
-    resetProfile:SetPoint("LEFT", restore, "RIGHT", 20, 0)
-    UI.AttachTip(resetProfile, "Every setting in this profile goes back to default.")
+    local resetProfile = Kit.Button(content, "Reset Profile", { variant = "danger", width = 168 })
+    resetProfile:SetPoint("LEFT", restore, "RIGHT", S.lg, 0)
+    Kit.AttachTip(resetProfile, "Every setting in this profile goes back to default.")
     resetProfile:SetScript("OnClick", function()
-        UI.Confirm("Reset Profile", "Every setting in " .. addon:GetProfileName() .. " goes back to default. Custom tabs are deleted.", "Reset", true, function()
+        Kit.Confirm("Reset Profile", "Every setting in " .. addon:GetProfileName() .. " goes back to default. Custom tabs are deleted.", "Reset", true, function()
             addon:ResetProfile()
             UI.state.sel = "main"
             UI.Refresh()
             UI.SetStatus("Profile reset.")
         end)
     end)
-    scroll:SetContentHeight(bottom + 200)
+    scroll:SetContentHeight(bottom + S.xxl + S.lg + S.md + H.lg + S.page + S.lg + S.md + H.lg + PAD)
 
     function pane:Refresh()
         local profile = addon:GetProfile()
@@ -745,19 +760,17 @@ end
 
 function UI.BuildInspector(parent)
     local inspector = {}
-    UI.Shape(parent, "BACKGROUND", 0, 0, 6):SetColor(UI.Blend({ 1, 1, 1, 1 }, 0.06, C.window))
-    UI.Shape(parent, "BACKGROUND", 1, 1, 5):SetColor(C.panel)
+    Kit.Surface(parent)
 
     local strip = CreateFrame("Frame", nil, parent)
-    strip:SetPoint("TOPLEFT", 1, -1)
-    strip:SetPoint("TOPRIGHT", -1, -1)
-    strip:SetHeight(36)
-    local line = UI.Line(strip, 0.06)
-    line:SetHeight(1)
+    strip:SetPoint("TOPLEFT")
+    strip:SetPoint("TOPRIGHT")
+    strip:SetHeight(TAB_BAR)
+    local line = Kit.Divider(strip)
     line:SetPoint("BOTTOMLEFT")
     line:SetPoint("BOTTOMRIGHT")
     local underline = strip:CreateTexture(nil, "OVERLAY")
-    underline:SetHeight(2)
+    underline:SetHeight(S.half)
     underline:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1)
 
     local panes, buttons = {}, {}
@@ -765,15 +778,15 @@ function UI.BuildInspector(parent)
 
     for index, info in ipairs(PANES) do
         local pane = CreateFrame("Frame", nil, parent)
-        pane:SetPoint("TOPLEFT", 1, -37)
-        pane:SetPoint("BOTTOMRIGHT", -1, 1)
+        pane:SetPoint("TOPLEFT", 0, -TAB_BAR)
+        pane:SetPoint("BOTTOMRIGHT")
         pane:SetClipsChildren(true)
         panes[info.key] = pane
 
         local button = CreateFrame("Button", nil, strip)
-        button:SetHeight(36)
+        button:SetHeight(TAB_BAR)
         button.key = info.key
-        button.label = UI.Text(button, 13, "semibold", 0.55)
+        button.label = Kit.Text(button, "button", "text2")
         button.label:SetPoint("CENTER")
         button:SetScript("OnClick", function(self)
             if UI.state.pane ~= self.key then
@@ -783,11 +796,11 @@ function UI.BuildInspector(parent)
         end)
         button:SetScript("OnEnter", function(self)
             if UI.state.pane ~= self.key then
-                self.label:SetTextColor(1, 1, 1, 0.86)
+                Kit.SetTone(self.label, "text1")
             end
         end)
         button:SetScript("OnLeave", function(self)
-            self.label:SetTextColor(1, 1, 1, UI.state.pane == self.key and 1 or 0.55)
+            Kit.SetTone(self.label, UI.state.pane == self.key and "text1" or "text2")
         end)
         buttons[index] = button
     end
@@ -796,40 +809,42 @@ function UI.BuildInspector(parent)
     BuildLookPane(panes.look)
     BuildBehaviorPane(panes.behavior)
 
-    local underlineX, underlineWidth = 0, 0
+    local underlineX = 0
 
     function inspector:Refresh(animate)
         local state = UI.state
-        local x = 10
+        local x = S.xs
         for index, info in ipairs(PANES) do
             local button = buttons[index]
             local text = info.text
             if info.key == "tab" then
                 text = state.sel == "combat" and (COMBAT_LOG or "Combat Log") or addon:GetTabName(state.sel)
             end
-            button.label:SetText(text)
-            local width = math.min(140, button.label:GetStringWidth() + 20)
-            button.label:SetWidth(width - 20)
+            button.label:SetWidth(0) -- measured whole, not at the last name's width
+            Kit.SetText(button.label, text)
+            local width = math.min(140, Kit.Snap(button.label:GetStringWidth() + S.xxl))
+            button.label:SetWidth(width - S.xxl)
             button:SetWidth(width)
             button:ClearAllPoints()
             button:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", x, 0)
-            button.label:SetTextColor(1, 1, 1, state.pane == info.key and 1 or 0.55)
+            Kit.SetTone(button.label, state.pane == info.key and "text1" or "text2")
             if state.pane == info.key then
-                local targetX, targetWidth = x + 6, width - 12
-                underline:SetWidth(targetWidth)
+                local targetX = x + S.md
+                underline:SetWidth(width - S.xxl)
                 if animate then
                     local fromX = underlineX
-                    UI.Tween(underline, 0.18, 0, 1, function(progress)
+                    Kit.Tween(underline, Kit.DUR.short, 0, 1, function(progress)
                         underline:ClearAllPoints()
                         underline:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", fromX + (targetX - fromX) * progress, 0)
-                    end)
+                    end, true)
                 else
+                    Kit.StopTween(underline)
                     underline:ClearAllPoints()
                     underline:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", targetX, 0)
                 end
-                underlineX, underlineWidth = targetX, targetWidth
+                underlineX = targetX
             end
-            x = x + width + 2
+            x = x + width
         end
         for key, pane in pairs(panes) do
             pane:SetShown(key == state.pane)

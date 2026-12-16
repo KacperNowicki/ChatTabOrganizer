@@ -193,9 +193,7 @@ local function FrameHas(frame, method, value)
 end
 
 local function Print(message)
-    if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff8a84f2" .. DISPLAY_NAME .. ":|r " .. tostring(message))
-    end
+    addon.Kit.Print(message)
 end
 
 addon.Print = Print
@@ -1285,7 +1283,7 @@ function addon:Apply(verbose, light, reorder)
     if not profile.active then
         SyncCombatLog(profile)
         if verbose then
-            Print("off. Type " .. COMMAND .. " to turn it back on in the settings.")
+            Print("Off. Type " .. COMMAND .. " to turn it back on in the settings.")
         end
         if self.OnApplied then
             self:OnApplied(nil)
@@ -1379,7 +1377,7 @@ function addon:Apply(verbose, light, reorder)
     end
 
     if verbose then
-        local message = "updated " .. (result.configured + 1) .. " tabs"
+        local message = "Updated " .. (result.configured + 1) .. " tabs"
         if result.closed > 0 then
             message = message .. ", closed " .. result.closed
         end
@@ -1727,7 +1725,7 @@ local function HandleSlashCommand(message)
     elseif command == "apply" then
         addon:Apply(true, false, true)
     elseif command == "list" then
-        Print("main tab: " .. addon:GetTabName("main"))
+        Print("Main tab: " .. addon:GetTabName("main"))
         for index, key in ipairs(P().tabOrder) do
             local tab = P().tabs[key]
             Print(index .. ". " .. tab.name .. (tab.enabled and "" or " (off)"))
@@ -1737,11 +1735,11 @@ local function HandleSlashCommand(message)
         addon:Apply(true)
     elseif command == "reset" then
         addon:ResetProfile()
-        Print("profile reset.")
+        Print("Profile reset.")
     elseif command == "minimap" then
         local shown = db.ui.minimap.hidden
         addon:SetMinimapButtonShown(shown)
-        Print(shown and "minimap button shown." or "minimap button hidden. Type " .. COMMAND .. " minimap to show it again.")
+        Print(shown and "Minimap button shown." or "Minimap button hidden. Type " .. COMMAND .. " minimap to show it again.")
     else
         local query, state = command:match("^tab%s+(.-)%s+(%a+)$")
         if query and (state == "on" or state == "off") then
@@ -1751,11 +1749,11 @@ local function HandleSlashCommand(message)
                 addon:Apply(false)
                 Print(P().tabs[key].name .. " " .. state .. ".")
             else
-                Print("no tab called " .. query .. ". Type " .. COMMAND .. " list.")
+                Print("No tab called " .. query .. ". Type " .. COMMAND .. " list.")
             end
             return
         end
-        Print("unknown command. Type " .. COMMAND .. " help.")
+        Print("Unknown command. Type " .. COMMAND .. " help.")
     end
 end
 
@@ -1807,14 +1805,14 @@ function addon:OnAddonLoaded()
     if self.RegisterSettingsEntry then
         local ok, err = pcall(self.RegisterSettingsEntry, self)
         if not ok then
-            Print("couldn't add the settings entry (" .. tostring(err) .. "). Type " .. COMMAND .. " to open settings.")
+            Print("Couldn't add the settings entry (" .. tostring(err) .. "). Type " .. COMMAND .. " to open settings.")
         end
     end
 
     if self.CreateMinimapButton then
         local ok, err = pcall(self.CreateMinimapButton, self)
         if not ok then
-            Print("couldn't add the minimap button (" .. tostring(err) .. ").")
+            Print("Couldn't add the minimap button (" .. tostring(err) .. ").")
         end
     end
 

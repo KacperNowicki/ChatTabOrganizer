@@ -1,9 +1,13 @@
 local _, addon = ...
 local UI = addon.UI
-local C = UI.C
+local Kit = addon.Kit
+local C = Kit.C
+local S, R = Kit.SPACE, Kit.RADIUS
 
-local STRIP_HEIGHT, BODY_HEIGHT, EDIT_HEIGHT = 28, 448, 28
-local TAB_MIN, TAB_MAX, TAB_GAP = 44, 120, 2
+local WIDTH = 600
+local STRIP_HEIGHT, BODY_HEIGHT, EDIT_HEIGHT = 28, 460, 28
+local TAB_MIN, TAB_MAX, TAB_GAP = 44, 120, S.half
+local GLOW = addon.MEDIA .. "Textures\\glow"
 
 ---------------------------------------------------------------------------
 -- Sample chat lines, built from Blizzard's own format strings.
@@ -150,26 +154,26 @@ function UI.BuildPreview(parent)
     -- Scene behind the chat, so background opacity is visible.
     local scene = CreateFrame("Frame", nil, parent)
     scene:SetPoint("TOPLEFT")
-    scene:SetSize(600, STRIP_HEIGHT + BODY_HEIGHT + EDIT_HEIGHT)
+    scene:SetSize(WIDTH, STRIP_HEIGHT + BODY_HEIGHT + EDIT_HEIGHT)
     scene:SetClipsChildren(true)
-    UI.Shape(scene, "BACKGROUND", 0, 0, 6):SetColor(C.sceneBottom)
+    Kit.Shape(scene, "BACKGROUND", 0, 0, R.md, true):SetColor(C.bg3)
     local gradient = scene:CreateTexture(nil, "BACKGROUND", nil, 1)
-    gradient:SetPoint("TOPLEFT", 0, -6)
-    gradient:SetPoint("BOTTOMRIGHT", 0, 6)
+    gradient:SetPoint("TOPLEFT", 0, -R.md)
+    gradient:SetPoint("BOTTOMRIGHT")
     gradient:SetColorTexture(1, 1, 1, 1)
     if gradient.SetGradient and CreateColor then
-        gradient:SetGradient("VERTICAL", CreateColor(C.sceneBottom[1], C.sceneBottom[2], C.sceneBottom[3], 1), CreateColor(C.sceneTop[1], C.sceneTop[2], C.sceneTop[3], 1))
+        gradient:SetGradient("VERTICAL", CreateColor(C.bg0[1], C.bg0[2], C.bg0[3], 1), CreateColor(C.bg3[1], C.bg3[2], C.bg3[3], 1))
     end
     local glowA = scene:CreateTexture(nil, "BACKGROUND", nil, 2)
-    glowA:SetTexture(UI.TEX.glow)
+    glowA:SetTexture(GLOW)
     glowA:SetSize(420, 420)
-    glowA:SetPoint("CENTER", scene, "TOPRIGHT", -90, -60)
+    glowA:SetPoint("CENTER", scene, "TOPRIGHT", -88, -60)
     glowA:SetVertexColor(C.accent[1], C.accent[2], C.accent[3], 0.16)
     local glowB = scene:CreateTexture(nil, "BACKGROUND", nil, 2)
-    glowB:SetTexture(UI.TEX.glow)
+    glowB:SetTexture(GLOW)
     glowB:SetSize(360, 360)
     glowB:SetPoint("CENTER", scene, "BOTTOMLEFT", 60, 40)
-    glowB:SetVertexColor(0.25, 0.7, 0.63, 0.10)
+    glowB:SetVertexColor(C.success[1], C.success[2], C.success[3], 0.10)
 
     -- Tab strip
     -- Sibling frames at the same level draw in any order, so the strip, body
@@ -177,12 +181,12 @@ function UI.BuildPreview(parent)
     local strip = CreateFrame("Frame", nil, parent)
     strip:SetFrameLevel(scene:GetFrameLevel() + 10)
     strip:SetPoint("TOPLEFT")
-    strip:SetSize(600, STRIP_HEIGHT)
+    strip:SetSize(WIDTH, STRIP_HEIGHT)
     strip:SetClipsChildren(true)
     preview.strip = strip
 
     local insert = strip:CreateTexture(nil, "OVERLAY")
-    insert:SetSize(2, 22)
+    insert:SetSize(S.half, Kit.HEIGHT.sm)
     insert:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1)
     insert:Hide()
 
@@ -190,14 +194,14 @@ function UI.BuildPreview(parent)
     local body = CreateFrame("Frame", nil, parent)
     body:SetFrameLevel(scene:GetFrameLevel() + 2)
     body:SetPoint("TOPLEFT", 0, -STRIP_HEIGHT)
-    body:SetSize(600, BODY_HEIGHT)
+    body:SetSize(WIDTH, BODY_HEIGHT)
     local chatBackground = body:CreateTexture(nil, "BACKGROUND", nil, 3)
     chatBackground:SetAllPoints()
     chatBackground:SetColorTexture(1, 1, 1, 1)
 
     local messages = CreateFrame("ScrollingMessageFrame", nil, body)
-    messages:SetPoint("TOPLEFT", 8, -6)
-    messages:SetPoint("BOTTOMRIGHT", -8, 6)
+    messages:SetPoint("TOPLEFT", S.sm, -S.sm)
+    messages:SetPoint("BOTTOMRIGHT", -S.sm, S.sm)
     messages:SetFading(false)
     messages:SetMaxLines(120)
     messages:SetJustifyH("LEFT")
@@ -208,7 +212,7 @@ function UI.BuildPreview(parent)
     end
     messages:EnableMouseWheel(false)
 
-    local empty = UI.Text(body, 13, "regular", 0.5)
+    local empty = Kit.Text(body, "body", "text2")
     empty:SetPoint("CENTER")
     empty:SetWidth(360)
     empty:SetWordWrap(true)
@@ -220,17 +224,16 @@ function UI.BuildPreview(parent)
     offOverlay:SetFrameLevel(body:GetFrameLevel() + 5)
     local dim = offOverlay:CreateTexture(nil, "BACKGROUND")
     dim:SetAllPoints()
-    dim:SetColorTexture(C.window[1], C.window[2], C.window[3], 0.45)
+    dim:SetColorTexture(C.bg0[1], C.bg0[2], C.bg0[3], 0.45)
     local pill = CreateFrame("Frame", nil, offOverlay)
-    pill:SetSize(220, 34)
+    pill:SetSize(220, Kit.HEIGHT.lg)
     pill:SetPoint("CENTER")
-    UI.Shape(pill, "BACKGROUND", 1, 0, 17):SetColor(UI.Blend({ 1, 1, 1, 1 }, 0.12, C.window))
-    UI.Shape(pill, "BACKGROUND", 2, 1, 16):SetColor(0.04, 0.04, 0.05, 1)
-    local pillText = UI.Text(pill, 12, "regular", 0.92)
-    pillText:SetPoint("LEFT", 14, 0)
+    Kit.Surface(pill, Kit.HEIGHT.lg / 2, C.pop, C.popBorder)
+    local pillText = Kit.Text(pill, "small", "text1")
+    pillText:SetPoint("LEFT", S.lg, 0)
     pillText:SetText("This tab is off.")
-    local turnOn = UI.Button(pill, "Turn On", "secondary", 76, 22)
-    turnOn:SetPoint("RIGHT", -6, 0)
+    local turnOn = Kit.Button(pill, "Turn On", { size = "sm" })
+    turnOn:SetPoint("RIGHT", -S.sm, 0)
     turnOn:SetScript("OnClick", function()
         addon:SetTabEnabled(UI.state.sel, true)
         UI.Changed({ reorder = true })
@@ -238,10 +241,10 @@ function UI.BuildPreview(parent)
 
     local previewOnly = CreateFrame("Frame", nil, body)
     previewOnly:SetSize(96, 20)
-    previewOnly:SetPoint("TOPRIGHT", -8, -6)
+    previewOnly:SetPoint("TOPRIGHT", -S.sm, -S.sm)
     previewOnly:SetFrameLevel(body:GetFrameLevel() + 6)
-    UI.Shape(previewOnly, "BACKGROUND", 1, 0, 10):SetColor(0, 0, 0, 0.55)
-    local previewOnlyText = UI.Text(previewOnly, 11, "regular", 0.8)
+    Kit.Shape(previewOnly, "BACKGROUND", 1, 0, 10):SetColor(C.scrim)
+    local previewOnlyText = Kit.Text(previewOnly, "small", "text1")
     previewOnlyText:SetPoint("CENTER")
     previewOnlyText:SetText("Preview only")
 
@@ -249,20 +252,19 @@ function UI.BuildPreview(parent)
     local editBox = CreateFrame("Frame", nil, parent)
     editBox:SetFrameLevel(scene:GetFrameLevel() + 2)
     editBox:SetPoint("TOPLEFT", 0, -(STRIP_HEIGHT + BODY_HEIGHT))
-    editBox:SetSize(600, EDIT_HEIGHT)
+    editBox:SetSize(WIDTH, EDIT_HEIGHT)
     local editBackground = editBox:CreateTexture(nil, "BACKGROUND", nil, 3)
     editBackground:SetAllPoints()
     editBackground:SetColorTexture(1, 1, 1, 1)
-    local editLine = UI.Line(editBox, 0.08)
-    editLine:SetHeight(1)
+    local editLine = Kit.Divider(editBox)
     editLine:SetPoint("TOPLEFT")
     editLine:SetPoint("TOPRIGHT")
-    local sayText = UI.Text(editBox, 12, "regular", 0.5)
-    sayText:SetPoint("LEFT", 10, 0)
-    sayText:SetText((SAY or "Say") .. ":")
+    local sayText = Kit.Text(editBox, "small", "text2")
+    sayText:SetPoint("LEFT", S.sm, 0)
+    Kit.SetText(sayText, (SAY or "Say") .. ":")
 
-    local hint = UI.Text(parent, 11, "regular", 0.45)
-    hint:SetPoint("BOTTOMLEFT", 0, 4)
+    local hint = Kit.Text(parent, "small", "text3")
+    hint:SetPoint("BOTTOMLEFT", 0, S.xs)
     hint:SetText("Drag tabs to reorder. Double-click to rename. Right-click for more.")
 
     -----------------------------------------------------------------------
@@ -328,23 +330,25 @@ function UI.BuildPreview(parent)
         local selected = button.key == UI.state.sel
         local hover = button:IsMouseOver()
         if selected then
-            local color = preview.tabColor or { 0.02, 0.02, 0.02, 0.5 }
+            local color = preview.tabColor or C.scrim
             button.bg:SetColor(color[1], color[2], color[3], color[4])
             button.bg:SetShown(true)
         elseif hover then
-            button.bg:SetColor(1, 1, 1, 0.06)
+            button.bg:SetColor(C.windowBorder)
             button.bg:SetShown(true)
         else
             button.bg:SetShown(false)
         end
         button.bar:SetShown(selected and button.kind ~= "plus")
-        local alpha = button.off and (selected and 0.6 or (hover and 0.6 or 0.36)) or (selected and 1 or (hover and 0.88 or 0.62))
-        button.label:SetTextColor(1, 1, 1, alpha)
+        local lit = selected or hover
+        if button.off then
+            Kit.SetTone(button.label, lit and "text2" or "text3")
+        else
+            Kit.SetTone(button.label, lit and "text1" or "text2")
+        end
         if button.icon then
-            button.icon:SetVertexColor(1, 1, 1, button.kind == "ghost" and ((selected or hover) and 1 or 0.45) or (button.kind == "plus" and (hover and 1 or 0.6) or 0.55))
-            if button.kind == "plus" and hover then
-                button.icon:SetVertexColor(C.accent[1], C.accent[2], C.accent[3], 1)
-            end
+            local small = button.kind == "ghost" or button.kind == "plus"
+            Kit.Tint(button.icon, small and lit and "text1" or (button.kind == "plus" and "text2" or "text3"))
         end
         button.outline:SetShown(button.off or button.kind == "ghost")
     end
@@ -360,7 +364,7 @@ function UI.BuildPreview(parent)
     local function TabMenu(button)
         local key = button.key
         if key == "combat" then
-            UI.ShowMenu(nil, {
+            Kit.ShowMenu(nil, {
                 { text = "Hide Combat Log", checked = addon:GetProfile().hideCombatLog, func = function()
                     addon:GetProfile().hideCombatLog = not addon:GetProfile().hideCombatLog
                     UI.Changed()
@@ -369,7 +373,7 @@ function UI.BuildPreview(parent)
             return
         end
         if key == "main" then
-            UI.ShowMenu(nil, {
+            Kit.ShowMenu(nil, {
                 { text = "Rename", func = function() preview:StartRename(button) end },
                 { text = "Hide Combat Log", checked = addon:GetProfile().hideCombatLog, func = function()
                     addon:GetProfile().hideCombatLog = not addon:GetProfile().hideCombatLog
@@ -382,7 +386,7 @@ function UI.BuildPreview(parent)
         local order = addon:GetTabOrder()
         local index = addon.IndexOf(order, key)
         local custom = addon:TabKind(key) == "custom"
-        UI.ShowMenu(nil, {
+        Kit.ShowMenu(nil, {
             { text = "Rename", func = function() preview:StartRename(button) end },
             { text = tab.enabled and "Turn Off" or "Turn On", func = function()
                 addon:SetTabEnabled(key, not tab.enabled)
@@ -421,7 +425,7 @@ function UI.BuildPreview(parent)
         for _, template in ipairs(addon.TAB_TEMPLATES) do
             items[#items + 1] = { text = template.name, note = template.note, func = function() preview:CreateTab(template) end }
         end
-        UI.ShowMenu(button, items, 260)
+        Kit.ShowMenu(button, items, 260)
     end
 
     function preview:CreateTab(template)
@@ -503,7 +507,7 @@ function UI.BuildPreview(parent)
         if not drag.moving and math.abs(x - drag.startX) > 4 then
             drag.moving = true
             drag.button:SetAlpha(0.6)
-            UI.HideTip()
+            Kit.HideTip()
         end
         if drag.moving then
             local others = OtherTabs()
@@ -526,39 +530,37 @@ function UI.BuildPreview(parent)
             return button
         end
         button = CreateFrame("Button", nil, strip)
-        button:SetHeight(26)
+        button:SetHeight(STRIP_HEIGHT)
         button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        button.bg = UI.Shape(button, "BACKGROUND", 1, 0, 6, true)
+        button.bg = Kit.Shape(button, "BACKGROUND", 1, 0, R.md, true)
         button.bar = button:CreateTexture(nil, "ARTWORK")
-        button.bar:SetHeight(2)
-        button.bar:SetPoint("TOPLEFT", 6, 0)
-        button.bar:SetPoint("TOPRIGHT", -6, 0)
+        button.bar:SetHeight(S.half)
+        button.bar:SetPoint("TOPLEFT", R.md, 0)
+        button.bar:SetPoint("TOPRIGHT", -R.md, 0)
         button.bar:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1)
         button.outline = CreateFrame("Frame", nil, button)
         button.outline:SetAllPoints()
         for _, side in ipairs({ "LEFT", "TOP", "RIGHT" }) do
-            local line = UI.Line(button.outline, 0.18)
+            local line = Kit.Divider(button.outline, side ~= "TOP", Kit.LINE_ALPHA.strong)
             if side == "TOP" then
-                line:SetHeight(1)
-                line:SetPoint("TOPLEFT", 4, 0)
-                line:SetPoint("TOPRIGHT", -4, 0)
+                line:SetPoint("TOPLEFT", S.xs, 0)
+                line:SetPoint("TOPRIGHT", -S.xs, 0)
             else
-                line:SetWidth(1)
-                line:SetPoint("TOP" .. side, 0, -4)
+                line:SetPoint("TOP" .. side, 0, -S.xs)
                 line:SetPoint("BOTTOM" .. side, 0, 0)
             end
         end
-        button.label = UI.Text(button, 12, "semibold", 0.62)
+        button.label = Kit.Text(button, "button", "text2")
         button.label:SetJustifyH("CENTER")
         button:SetScript("OnEnter", function(self)
             PaintTab(self)
             if self.tip then
-                UI.ShowTip(self, self.tip)
+                Kit.ShowTip(self, self.tip)
             end
         end)
         button:SetScript("OnLeave", function(self)
             PaintTab(self)
-            UI.HideTip()
+            Kit.HideTip()
         end)
         button:SetScript("OnMouseDown", function(self, mouseButton)
             if mouseButton == "LeftButton" and self.kind == "tab" then
@@ -613,18 +615,17 @@ function UI.BuildPreview(parent)
                 or (item.kind == "ghost" and "eye-off") or (item.kind == "plus" and "plus") or nil
             if iconName then
                 button.icons = button.icons or {}
-                button.icons[iconName] = button.icons[iconName] or UI.Icon(button, iconName, item.kind == "ghost" and 13 or (item.kind == "plus" and 12 or 10))
+                button.icons[iconName] = button.icons[iconName] or Kit.Icon(button, iconName, (item.kind == "ghost" or item.kind == "plus") and Kit.ICON.sm or Kit.ICON.xs)
                 button.icon = button.icons[iconName]
                 button.icon:Show()
             end
-            button.label:SetText(item.name or "")
+            Kit.SetText(button.label, item.name or "")
             local width
-            if item.kind == "ghost" then
-                width = 28
-            elseif item.kind == "plus" then
-                width = 26
+            if item.kind == "ghost" or item.kind == "plus" then
+                width = STRIP_HEIGHT
             else
-                width = math.min(TAB_MAX, math.max(TAB_MIN, button.label:GetStringWidth() + 22 + (iconName and 14 or 0)))
+                button.label:ClearAllPoints() -- measured whole, not as it was laid out last time
+                width = Kit.Clamp(Kit.Snap(button.label:GetStringWidth() + S.lg + (iconName and S.lg or 0)), TAB_MIN, TAB_MAX)
             end
             natural[index] = width
             total = total + width + TAB_GAP
@@ -649,16 +650,16 @@ function UI.BuildPreview(parent)
         end
 
         -- Shrink the tabs with labels if they don't fit.
-        local available = 600
+        local available = WIDTH
         local shrink = 1
         if total > available then
-            local flexible = 0
+            local flexible = 0 -- what the tabs have above their minimum
             for index, item in ipairs(items) do
                 if item.kind ~= "ghost" and item.kind ~= "plus" then
-                    flexible = flexible + natural[index]
+                    flexible = flexible + natural[index] - TAB_MIN
                 end
             end
-            shrink = math.max(0, (flexible - (total - available)) / flexible)
+            shrink = math.max(0, (flexible - (total - available)) / math.max(1, flexible))
         end
 
         local x = 0
@@ -666,7 +667,7 @@ function UI.BuildPreview(parent)
             local button = tabs[index]
             local width = natural[index]
             if item.kind ~= "ghost" and item.kind ~= "plus" then
-                width = math.max(TAB_MIN, math.floor(width * shrink))
+                width = TAB_MIN + math.floor((width - TAB_MIN) * shrink / S.xs) * S.xs
             end
             button:SetWidth(width)
             button:ClearAllPoints()
@@ -677,16 +678,16 @@ function UI.BuildPreview(parent)
                 if item.kind == "ghost" or item.kind == "plus" then
                     button.icon:SetPoint("CENTER")
                 else
-                    button.icon:SetPoint("LEFT", 10, 0)
+                    button.icon:SetPoint("LEFT", S.sm, 0)
                 end
             end
             button.label:ClearAllPoints()
             if button.icon and button.icon:IsShown() and item.kind ~= "ghost" and item.kind ~= "plus" then
-                button.label:SetPoint("LEFT", button.icon, "RIGHT", 4, 0)
-                button.label:SetPoint("RIGHT", -8, 0)
+                button.label:SetPoint("LEFT", button.icon, "RIGHT", S.xs, 0)
+                button.label:SetPoint("RIGHT", -S.sm, 0)
             else
-                button.label:SetPoint("LEFT", 8, 0)
-                button.label:SetPoint("RIGHT", -8, 0)
+                button.label:SetPoint("LEFT", S.sm, 0)
+                button.label:SetPoint("RIGHT", -S.sm, 0)
             end
             PaintTab(button)
         end
@@ -694,7 +695,7 @@ function UI.BuildPreview(parent)
 
     function preview:StartRename(button)
         if not renamer then
-            renamer = UI.Input(strip, 110, 22, "", 12)
+            renamer = Kit.Input(strip, 112, { height = Kit.HEIGHT.sm })
             renamer:SetFrameLevel(strip:GetFrameLevel() + 10)
             renamer:SetScript("OnEnterPressed", function(self)
                 local ok, err = addon:RenameTab(self.key, self:GetText())
@@ -727,8 +728,8 @@ function UI.BuildPreview(parent)
         renamer.done = false
         renamer:SetError(false)
         renamer:ClearAllPoints()
-        renamer:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 2)
-        renamer:SetWidth(math.max(110, button:GetWidth()))
+        renamer:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, S.half)
+        renamer:SetWidth(math.max(112, button:GetWidth()))
         renamer:SetText(addon:GetTabName(button.key))
         renamer:Show()
         renamer:SetFocus()
@@ -766,7 +767,7 @@ function UI.ConfirmDeleteTab(key)
     if not tab then
         return
     end
-    UI.Confirm("Delete Tab", "Delete the " .. tab.name .. " tab? Its chat window closes.", "Delete", true, function()
+    Kit.Confirm("Delete Tab", "Delete the " .. tab.name .. " tab? Its chat window closes.", "Delete", true, function()
         local order = addon:GetTabOrder()
         local index = addon.IndexOf(order, key)
         addon:DeleteTab(key)

@@ -1,5 +1,5 @@
 local _, addon = ...
-local UI = addon.UI
+local Kit = addon.Kit
 
 -- The entry under Options > AddOns only opens the addon's own window.
 function addon:RegisterSettingsEntry()
@@ -12,18 +12,18 @@ function addon:RegisterSettingsEntry()
     local logo = panel:CreateTexture(nil, "ARTWORK")
     logo:SetTexture(addon.MEDIA .. "Textures\\logo")
     logo:SetSize(64, 64)
-    logo:SetPoint("TOP", 0, -60)
+    logo:SetPoint("TOP", 0, -Kit.SPACE.page)
 
-    local title = UI.Text(panel, 20, "title", 0.95)
-    title:SetPoint("TOP", logo, "BOTTOM", 0, -14)
+    local title = Kit.Text(panel, "wordmark")
+    title:SetPoint("TOP", logo, "BOTTOM", 0, -Kit.SPACE.md)
     title:SetText(addon.DISPLAY_NAME)
 
-    local note = UI.Text(panel, 12, "regular", 0.6)
-    note:SetPoint("TOP", title, "BOTTOM", 0, -8)
+    local note = Kit.Text(panel, "small", "text2")
+    note:SetPoint("TOP", title, "BOTTOM", 0, -Kit.SPACE.sm)
     note:SetText("Settings open in their own window.")
 
-    local open = UI.Button(panel, "Open Settings", "primary", 220, 32)
-    open:SetPoint("TOP", note, "BOTTOM", 0, -18)
+    local open = Kit.Button(panel, "Open Settings", { variant = "primary" })
+    open:SetPoint("TOP", note, "BOTTOM", 0, -Kit.SPACE.lg)
     open:SetScript("OnClick", function()
         if SettingsPanel and SettingsPanel:IsShown() then
             HideUIPanel(SettingsPanel)
@@ -31,8 +31,8 @@ function addon:RegisterSettingsEntry()
         addon:OpenWindow()
     end)
 
-    local hint = UI.Text(panel, 11, "regular", 0.45)
-    hint:SetPoint("TOP", open, "BOTTOM", 0, -10)
+    local hint = Kit.Text(panel, "small", "text3")
+    hint:SetPoint("TOP", open, "BOTTOM", 0, -Kit.SPACE.md)
     hint:SetText(addon.COMMAND)
 
     local category = Settings.RegisterCanvasLayoutCategory(panel, addon.DISPLAY_NAME)

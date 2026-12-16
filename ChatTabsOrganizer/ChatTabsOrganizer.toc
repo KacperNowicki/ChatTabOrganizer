@@ -10,7 +10,10 @@
 ## SavedVariablesPerCharacter: ChatTabsOrganizerCharDB
 
 Core.lua
-UI\Theme.lua
+UI\Kit\Tokens.lua
+UI\Kit\Core.lua
+UI\Kit\Widgets.lua
+UI\Kit\Window.lua
 UI\Widgets.lua
 UI\Preview.lua
 UI\Panes.lua

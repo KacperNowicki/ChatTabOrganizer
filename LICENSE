@@ -22,6 +22,6 @@ paying doesn't count as commercial use under this license.
 Bundled fonts
 -------------
 
-The fonts in ChatTabsOrganizer/Media/Fonts are not covered by this license.
-Each keeps its own SIL Open Font License, included in
-ChatTabsOrganizer/Media/Fonts/licenses.
+The fonts in ChatTabsOrganizer/Media/Fonts and ChatTabsOrganizer/Media/Kit/Fonts
+are not covered by this license. Each keeps its own SIL Open Font License,
+included in the licenses folder next to it.
