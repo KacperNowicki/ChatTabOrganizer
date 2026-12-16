@@ -1,0 +1,6 @@
+﻿Manrope, changed for the kit (2026-12-14)
+
+Source: the Manrope variable font from Google Fonts (github.com/google/fonts, ofl/manrope).
+Changes: cut into three static weights (Regular 400, Medium 500, SemiBold 600), and the
+"tnum" feature made the default, so every digit has the same width (the game can't switch
+font features on). Nothing else was changed. Licence: SIL Open Font License 1.1, see Manrope-OFL.txt.
