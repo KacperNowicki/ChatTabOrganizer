@@ -353,7 +353,10 @@ section("communities in a restricted moment", function()
     check(ok, "syncing in a boss fight raises no error", err)
     check(ChatFrame1:ContainsChannel("Community:7:1"), "and the window keeps the community")
     CHANNELS[#CHANNELS][2] = secretName
+    local realType = type
+    type = function(v) return rawequal(v, secretName) and "string" or realType(v) end   -- as in the game
     ok, err = pcall(function() ns:Apply(); UI.Refresh() end)
+    type = realType
     check(ok and ChatFrame1:ContainsChannel("Community:7:1"), "also when the channel list hides the name", err)
     CHANNELS[#CHANNELS][2] = "Community:7:1"
     restricted = false
