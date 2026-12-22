@@ -69,7 +69,7 @@ local SAMPLES = {
     { group = "TRADESKILLS", text = function() return "You create: " .. Item("Bolt of Linen Cloth") .. "." end },
     { group = "MONSTER_SAY", text = function() return Fmt("CHAT_MONSTER_SAY_GET", "%s says: ", "Marshal McBride") .. "Hey, citizen! You look like a stout one." end },
     { group = "COMBAT_FACTION_CHANGE", text = function() return "Reputation with Stormwind increased by 250." end },
-    { group = "COLLECTED_APPEARANCE", text = function() return Item("Rugged Leather Boots") .. " has been added to your appearance collection." end },
+    { group = "COLLECTED_APPEARANCE", text = function() return Item("Rough Leather Boots") .. " has been added to your appearance collection." end },
     { group = "GUILD", text = function() return Fmt("CHAT_GUILD_GET", "[Guild] %s: ", Name("Lyrienne")) .. "anyone up for a dungeon run?" end },
     { channel = "*", text = function() return Name("Lyrienne") .. ": anyone around?" end },
     { group = "PARTY", color = "PARTY_LEADER", text = function() return Fmt("CHAT_PARTY_LEADER_GET", "[Party Leader] %s: ", Name("Velyndra")) .. "ready check" end },

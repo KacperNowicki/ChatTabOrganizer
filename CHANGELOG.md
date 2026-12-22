@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 - 2026-12-22
+
+- The sample chat in the settings window now shows only items that are in the game.
+
 ## 0.4.0 - 2026-12-22
 
 New look:
