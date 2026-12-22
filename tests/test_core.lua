@@ -309,6 +309,62 @@ section("a joined channel whose name starts like one of the game's", function()
     check(ChatFrame1:ContainsChannel("Raid-Heals"), "nor does a channel of the player's own with a shorter name hide it")
 end)
 
+section("the player's own channels after a reset", function()
+    local resets = {
+        ["Reset Profile"] = function() ns:ResetProfile() end,
+        ["Restore Default Tabs"] = function() ns:RestoreDefaultTabs(); ns:Apply(false, false, true) end,
+    }
+    for name, reset in pairs(resets) do
+        local function start()
+            wipeSettings()
+            newCharacter("Aa")
+            login("Aa")
+            for _, channel in ipairs({ "friends", "officers", "raidnight", "quiet" }) do slashJoin(channel) end
+            ns:SetTabChannel("main", "quiet", false)
+            ns:SetTabChannel("main", "officers", false)
+            ns:SetTabChannel("guild", "officers", true)
+            local custom = ns:CreateCustomTab(nil, { name = "Mine", channels = { "raidnight" } })
+            ns:SetTabChannel("main", "raidnight", false)
+            ns:Apply(false)
+            check(not ChatFrame1:ContainsChannel("raidnight") and windowNamed("Mine"):ContainsChannel("raidnight"), name .. ": before")
+            characters.Aa.channels = { "General", "Trade", "LocalDefense", "friends", "officers", "raidnight", "quiet" }
+        end
+        local function after(moment)
+            eq(openWindows(), "General, Guild, Party, Communities, Trade", name .. moment .. ": the default tabs")
+            for _, channel in ipairs({ "friends", "officers", "raidnight" }) do
+                check(ChatFrame1:ContainsChannel(channel), name .. moment .. ": " .. channel .. " shows in the main tab")
+                check(ns:TabHasChannel("main", channel), "with its chip on")
+            end
+            check(not windowNamed("Guild"):ContainsChannel("officers"), "the Guild tab is as it was at first")
+            check(not ChatFrame1:ContainsChannel("quiet"), "a channel that showed nowhere stays off")
+            check(ChatFrame1:ContainsChannel("General") and not ChatFrame1:ContainsChannel("Trade"), "the game's channels are the default ones")
+        end
+        start()
+        reset()
+        after("")
+        logout()
+        login("Aa")
+        after(" and a login")
+
+        start()
+        COMBAT = true
+        reset()
+        COMBAT = false
+        Fire("PLAYER_REGEN_ENABLED")
+        after(" in a fight")
+
+        -- In an encounter the names of the player's channels can't be read.
+        start()
+        local list = GetChannelList
+        function GetChannelList() return 1, "General", false, 4, SECRET, false end
+        reset()
+        GetChannelList = list
+        Fire("CHANNEL_UI_UPDATE")
+        Advance(3)
+        check(ChatFrame1:ContainsChannel("friends"), name .. " in an encounter: what the main window showed stays")
+    end
+end)
+
 section("a community the player adds to a window in the game", function()
     wipeSettings()
     newCharacter("Aa")

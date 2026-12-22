@@ -647,8 +647,10 @@ end
 
 function addon:ResetProfile()
     local name = self:GetProfileName()
-    db.profiles[name] = DefaultProfile()
-    FixProfile(db.profiles[name])
+    local profile = DefaultProfile()
+    self:KeepOwnChannels(profile.tabs)
+    db.profiles[name] = profile
+    FixProfile(profile)
     self:Apply(false, false, true)
 end
 
@@ -1272,6 +1274,23 @@ local function AdoptNewChannels(profile, joinedList, someHidden)
     return adopted
 end
 
+-- Before the tabs are reset: the player's own channels that show now go to the new main tab, or
+-- they would show nowhere. Communities have a tab among the defaults.
+function addon:KeepOwnChannels(newTabs)
+    for _, joined in ipairs(self:GetJoinedChannels()) do
+        if (joined.zoneID or 0) == 0 and not IsCommunityChannel(joined.name) then
+            for key, tab in pairs(P().tabs) do
+                if tab.enabled and FrameHas(self:GetTabFrame(key), "ContainsChannel", joined.name) then
+                    AddUnique(newTabs.main.channels, joined.name)
+                end
+            end
+        end
+    end
+    -- In an encounter some names can't be read. Afterwards those channels count as new, and the tab
+    -- of the window they are in takes them over.
+    charDB.channels = {}
+end
+
 ---------------------------------------------------------------------------
 -- Combat Log and whispers
 ---------------------------------------------------------------------------
@@ -1816,13 +1835,14 @@ function addon:DeleteTab(key)
 end
 
 function addon:RestoreDefaultTabs()
-    local profile = P()
+    local profile, tabs = P(), DefaultTabs()
+    self:KeepOwnChannels(tabs)
     for key in pairs(profile.tabs) do
         if self:TabKind(key) == "custom" then
             CloseOwnedFrame(key)
         end
     end
-    profile.tabs = DefaultTabs()
+    profile.tabs = tabs
     profile.tabOrder = DeepCopy(DEFAULT_TAB_ORDER)
 end
 
