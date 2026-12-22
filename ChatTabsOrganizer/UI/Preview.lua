@@ -478,17 +478,22 @@ function UI.BuildPreview(parent)
         return index
     end
 
+    local function StopDrag()
+        local current = drag
+        if current then
+            drag = nil
+            strip:SetScript("OnUpdate", nil)
+            insert:Hide()
+            current.button:SetAlpha(1)
+        end
+        return current
+    end
+    strip:SetScript("OnHide", StopDrag) -- closed while the button is down: no OnMouseUp comes
+
     -- Called from the tab's OnMouseUp, which WoW sends before OnClick.
     local function FinishDrag()
-        if not drag then
-            return
-        end
-        local current = drag
-        drag = nil
-        strip:SetScript("OnUpdate", nil)
-        insert:Hide()
-        current.button:SetAlpha(1)
-        if current.moving then
+        local current = StopDrag()
+        if current and current.moving then
             current.button.dragged = true
             drag = current
             local position = DropIndex(CursorX())
