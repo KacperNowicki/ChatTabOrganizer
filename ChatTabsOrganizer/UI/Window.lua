@@ -414,7 +414,7 @@ local function BuildFooter()
     meterHit:SetPoint("TOPLEFT", window.pips[1], "TOPLEFT", -S.xs, S.sm)
     meterHit:SetPoint("BOTTOMRIGHT", window.meterText, "BOTTOMRIGHT", S.xs, -S.sm)
     meterHit:EnableMouse(true)
-    Kit.AttachTip(meterHit, "WoW allows " .. addon.NumChatWindows() .. " chat windows. The main tab and the Combat Log always take one each, even when the Combat Log is hidden.")
+    Kit.AttachTip(meterHit, "WoW allows " .. addon.NumChatWindows() .. " chat windows. The main tab, the Combat Log and voice chat always take one each, even when hidden.")
 
     local closeButton = Kit.Button(footer, "Close", { size = "md" })
     closeButton:SetPoint("RIGHT", -Kit.WINDOW.pad, 0)
