@@ -469,9 +469,9 @@ local function BuildTabPane(pane)
                 channelChips[index] = chip
             end
             chip.channel = channel
-            local others = addon:TabsShowing("channel", channel, key)
+            local others = addon:TabsShowing("channel", channel, key, joined)
             SetChip(chip, Kit.CODE.text3 .. channel.number .. ".|r " .. channel.name, others, {
-                on = addon:TabChannelFor(key, channel) ~= nil,
+                on = addon:TabChannelFor(key, channel, joined) ~= nil,
                 dot = DotColor("CHANNEL" .. channel.number),
             })
             chip:Show()

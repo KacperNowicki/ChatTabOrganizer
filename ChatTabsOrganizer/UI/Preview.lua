@@ -105,7 +105,7 @@ local function BuildLines(key)
     local joined = addon:GetJoinedChannels()
     local shownChannels = {}
     for _, channel in ipairs(joined) do
-        if addon:TabChannelFor(key, channel) then
+        if addon:TabChannelFor(key, channel, joined) then
             shownChannels[#shownChannels + 1] = channel
         end
     end

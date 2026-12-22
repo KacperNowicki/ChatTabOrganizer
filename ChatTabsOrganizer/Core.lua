@@ -984,6 +984,7 @@ function addon:GetJoinedChannels()
 end
 
 -- "Trade" matches "Trade", "Trade - City" and "Trade (Services)", not "Tradesmen".
+-- Bytes from 128 up are letters in other alphabets.
 local function ChannelMatches(configuredName, joined)
     local configured = NormalizeChannelName(configuredName)
     local actual = NormalizeChannelName(joined.name)
@@ -992,7 +993,7 @@ local function ChannelMatches(configuredName, joined)
     end
     if actual:sub(1, #configured) == configured then
         local nextChar = actual:sub(#configured + 1, #configured + 1)
-        if nextChar == "" or not nextChar:match("[%w]") then
+        if nextChar == "" or not nextChar:match("[%w\128-\255]") then
             return true
         end
     end
@@ -1000,9 +1001,17 @@ local function ChannelMatches(configuredName, joined)
     return zoneID ~= nil and joined.zoneID == zoneID
 end
 
--- The joined channel a configured name refers to, if any.
+-- The joined channel a configured name refers to, if any. The exact name goes first:
+-- "Raid" is not "Raid-Heals" when both are joined, whatever their order.
 function addon:ResolveChannel(configuredName, joinedList)
-    for _, joined in ipairs(joinedList or self:GetJoinedChannels()) do
+    joinedList = joinedList or self:GetJoinedChannels()
+    local wanted = NormalizeChannelName(configuredName)
+    for _, joined in ipairs(joinedList) do
+        if NormalizeChannelName(joined.name) == wanted then
+            return joined
+        end
+    end
+    for _, joined in ipairs(joinedList) do
         if ChannelMatches(configuredName, joined) then
             return joined
         end
@@ -1542,10 +1551,12 @@ function addon:TabHasChannel(key, name)
 end
 
 -- The tab's configured channel that refers to this joined channel, if any.
-function addon:TabChannelFor(key, joined)
+function addon:TabChannelFor(key, joined, joinedList)
     local tab = self:GetTab(key)
+    joinedList = joinedList or self:GetJoinedChannels()
     for _, configured in ipairs(tab.channels) do
-        if ChannelMatches(configured, joined) then
+        local match = self:ResolveChannel(configured, joinedList)
+        if match and match.name == joined.name then
             return configured
         end
     end
@@ -1573,7 +1584,7 @@ function addon:SetTabCommunities(key, enabled)
 end
 
 -- Names of other enabled tabs that also show a message type / channel / communities.
-function addon:TabsShowing(kind, value, exceptKey)
+function addon:TabsShowing(kind, value, exceptKey, joinedList)
     local names = {}
     local function check(key)
         local tab = P().tabs[key]
@@ -1584,7 +1595,7 @@ function addon:TabsShowing(kind, value, exceptKey)
         if kind == "type" then
             hit = self:TabHasMessageType(key, value)
         elseif kind == "channel" then
-            hit = self:TabChannelFor(key, value) ~= nil
+            hit = self:TabChannelFor(key, value, joinedList) ~= nil
         elseif kind == "communities" then
             hit = tab.communities
         end

@@ -184,3 +184,24 @@ section("channel notices while the channels are still coming", function()
     check(windowNamed("Trade"):ContainsMessageGroup("CHANNEL"), "and so does a tab with channels")
     check(not windowNamed("Guild"):ContainsMessageGroup("CHANNEL"), "a tab without channels has none")
 end)
+
+section("channels whose names start the same", function()
+    wipeSettings()
+    newCharacter("Aa", nil, { "General", "Raid-Heals", "Raid", "\208\156\208\184\209\128\208\176", "\208\156\208\184\209\128" })
+    login("Aa")
+    ns:SetTabChannel("guild", "Raid", true)
+    ns:SetTabChannel("guild", "\208\156\208\184\209\128", true)
+    ns:Apply(false)
+    local guild = windowNamed("Guild")
+    check(guild:ContainsChannel("Raid"), "a tab gets the channel it names")
+    check(not guild:ContainsChannel("Raid-Heals"), "not one that starts the same")
+    check(guild:ContainsChannel("\208\156\208\184\209\128"), "also in Cyrillic")
+    check(not guild:ContainsChannel("\208\156\208\184\209\128\208\176"), "where a longer word is another channel")
+    local on = {}
+    for _, channel in ipairs(ns:GetJoinedChannels()) do
+        if ns:TabChannelFor("guild", channel) then on[#on + 1] = channel.number end
+    end
+    eq(table.concat(on, " "), "3 5", "and only their chips are on")
+    CHANNELS = { { 1, "General" }, { 2, "Trade - City" }, { 3, "Services" } }
+    check(ns:ResolveChannel("Trade"), "Trade still matches Trade - City")
+end)
