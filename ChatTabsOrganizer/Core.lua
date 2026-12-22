@@ -897,6 +897,10 @@ local function OrderDock(managedFrames)
     end
 end
 
+local function IsCommunityChannel(name)
+    return name:find("^Community:") ~= nil
+end
+
 -- Lists the message groups and channels a chat window has right now.
 local function ReadFrameFilters(frame)
     local groups, channels = {}, {}
@@ -915,6 +919,27 @@ local function ReadFrameFilters(frame)
         end
     end
     return groups, channels
+end
+
+-- Makes a tab show what a chat window shows now.
+local function AdoptFilters(tab, frame)
+    local groups, channels = ReadFrameFilters(frame)
+    tab.groups, tab.channels, tab.communities = {}, {}, false
+    for _, group in ipairs(groups) do
+        if group == "COMMUNITIES_CHANNEL" then
+            tab.communities = true
+        elseif group ~= "CHANNEL" and IndexOf(MANAGED_GROUPS, group) then
+            tab.groups[#tab.groups + 1] = group
+        end
+    end
+    for _, channel in ipairs(channels) do
+        -- The game keeps communities as channels, without the message group.
+        if IsCommunityChannel(channel) then
+            tab.communities = true
+        else
+            AddUnique(tab.channels, channel)
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -1071,7 +1096,7 @@ local function SyncFrame(frame, tab, joinedList, communityList, knownChannels)
         local has = FrameHas(frame, "ContainsChannel", channelName)
         if wantChannels[lowered] and not has then
             FrameCall(frame, "AddChannel", channelName)
-        elseif not wantChannels[lowered] and has and not (tab.communities and channelName:find("^Community:")) then
+        elseif not wantChannels[lowered] and has and not (tab.communities and IsCommunityChannel(channelName)) then
             -- A community may be missing from communityList in restricted moments.
             FrameCall(frame, "RemoveChannel", channelName)
         end
@@ -1084,22 +1109,7 @@ local function AdoptMain(profile)
     if not main.adopt then
         return
     end
-    local groups, channels = ReadFrameFilters(MainFrame())
-    main.groups = {}
-    main.communities = false
-    for _, group in ipairs(groups) do
-        if group == "COMMUNITIES_CHANNEL" then
-            main.communities = true
-        elseif group ~= "CHANNEL" and IndexOf(MANAGED_GROUPS, group) then
-            main.groups[#main.groups + 1] = group
-        end
-    end
-    main.channels = {}
-    for _, channel in ipairs(channels) do
-        if not channel:match("^Community:") then
-            AddUnique(main.channels, channel)
-        end
-    end
+    AdoptFilters(main, MainFrame())
     main.adopt = nil
 end
 
@@ -1126,20 +1136,8 @@ local function AdoptExistingWindows(profile)
                     key = "custom" .. profile.nextCustomId
                     profile.nextCustomId = profile.nextCustomId + 1
                 until not profile.tabs[key]
-                local groups, channels = ReadFrameFilters(frame)
-                local tab = { enabled = true, name = name, groups = {}, channels = {} }
-                for _, group in ipairs(groups) do
-                    if group == "COMMUNITIES_CHANNEL" then
-                        tab.communities = true
-                    elseif group ~= "CHANNEL" and IndexOf(MANAGED_GROUPS, group) then
-                        tab.groups[#tab.groups + 1] = group
-                    end
-                end
-                for _, channel in ipairs(channels) do
-                    if not channel:match("^Community:") then
-                        AddUnique(tab.channels, channel)
-                    end
-                end
+                local tab = { enabled = true, name = name }
+                AdoptFilters(tab, frame)
                 FixTab(key, tab)
                 profile.tabs[key] = tab
                 profile.tabOrder[#profile.tabOrder + 1] = key
