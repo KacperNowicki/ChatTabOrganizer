@@ -1038,8 +1038,8 @@ local function ChannelMatches(configuredName, joined)
     return zoneID ~= nil and joined.zoneID == zoneID
 end
 
--- The joined channel a configured name refers to, if any. The exact name goes first:
--- "Raid" is not "Raid-Heals" when both are joined, whatever their order.
+-- The joined channel a configured name refers to, if any. A channel the player joined goes by its
+-- exact name: "Raid" is not "Raid-Heals", and "Trade" outside a city is not "Trade-EU".
 function addon:ResolveChannel(configuredName, joinedList)
     joinedList = joinedList or self:GetJoinedChannels()
     local wanted = NormalizeChannelName(configuredName)
@@ -1049,7 +1049,7 @@ function addon:ResolveChannel(configuredName, joinedList)
         end
     end
     for _, joined in ipairs(joinedList) do
-        if ChannelMatches(configuredName, joined) then
+        if joined.zoneID ~= 0 and ChannelMatches(configuredName, joined) then
             return joined
         end
     end
