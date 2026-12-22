@@ -1890,6 +1890,42 @@ local function ScheduleChannelRefresh()
     end)
 end
 
+-- The player renamed a window in the game's own menu, so its tab takes the name. Otherwise
+-- the next update wouldn't know the window and would open a second one.
+local function OnWindowRenamed(frame, name, doNotSave)
+    if doNotSave then
+        return
+    end
+    local id = frame:GetID()
+    local function rename(key)
+        local tab = P().tabs[key]
+        local validName = tab and addon:ValidateTabName(key, name)
+        if validName and validName ~= tab.name then
+            tab.name = validName
+            if addon.OnChannelsChanged then
+                addon:OnChannelsChanged() -- redraws the settings window
+            end
+        end
+        return validName
+    end
+    if frame == MainFrame() then
+        -- "General" also comes from Reset Chat Windows.
+        if P().tabs.main.name ~= "" and name ~= GENERAL then
+            rename("main")
+        end
+        return
+    end
+    for key, owned in pairs(charDB.owned) do
+        if type(owned) == "table" and owned.id == id then
+            if IsWindowActive(id) then
+                owned.name = rename(key) or owned.name
+            else
+                charDB.owned[key] = nil -- closed, and the game now opens another window in its place
+            end
+        end
+    end
+end
+
 local function RestyleSoon()
     if C_Timer then
         C_Timer.After(0, ApplyAppearance)
@@ -1933,6 +1969,9 @@ function addon:OnAddonLoaded()
         end
         if FCF_OpenNewWindow then
             hooksecurefunc("FCF_OpenNewWindow", RestyleSoon)
+        end
+        if FCF_SetWindowName then
+            hooksecurefunc("FCF_SetWindowName", OnWindowRenamed)
         end
         -- "Reset Chat Windows" and /resetchat bring the Combat Log back.
         if FCF_ResetChatWindows then
