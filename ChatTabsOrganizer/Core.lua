@@ -62,7 +62,9 @@ addon.MESSAGE_TYPES = {
 
 -- Every group the addon is allowed to add to or remove from a chat window.
 -- Anything else (errors, AFK/DND notices, battleground messages...) is left alone.
-local MANAGED_GROUPS = { "CHANNEL", "COMMUNITIES_CHANNEL" }
+-- Not COMMUNITIES_CHANNEL: every window listens to it from the start, and taking the group
+-- away stops that until the next reload. Which communities show depends on the channels.
+local MANAGED_GROUPS = { "CHANNEL" }
 
 for _, messageType in ipairs(addon.MESSAGE_TYPES) do
     for _, group in ipairs(messageType.groups) do
@@ -1075,7 +1077,6 @@ local function SyncFrame(frame, tab, joinedList, communityList, knownChannels)
         wantGroups.CHANNEL = true
     end
     if tab.communities then
-        wantGroups.COMMUNITIES_CHANNEL = true
         for _, channelName in ipairs(communityList) do
             wantChannels[Lower(channelName)] = channelName
         end
