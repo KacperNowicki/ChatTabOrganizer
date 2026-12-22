@@ -207,6 +207,9 @@ section("channels whose names start the same", function()
     eq(table.concat(on, " "), "3 5", "and only their chips are on")
     CHANNELS = { { 1, "General" }, { 2, "Trade - City" }, { 3, "Services" } }
     check(ns:ResolveChannel("Trade"), "Trade still matches Trade - City")
+    CHANNELS = { { 1, "Tradesmen" }, { 2, "\208\156\208\184\209\128\208\176" } }
+    check(not ns:ResolveChannel("Trade"), "but not Tradesmen")
+    check(not ns:ResolveChannel("\208\156\208\184\209\128"), "nor a longer word in Cyrillic")
 end)
 
 section("a channel the player joins in the game", function()

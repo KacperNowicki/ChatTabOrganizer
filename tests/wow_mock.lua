@@ -3,6 +3,7 @@
 -- FLAVOR is "retail" or "forever" (set by run.py). Only add calls the game really has.
 ADDON_NAME = ADDON_NAME or "ChatTabsOrganizer"
 FLAVOR = FLAVOR or "retail"
+os.setlocale("C") -- %w is A-Z, a-z and 0-9 only; Windows would add letters of its own alphabet
 CLOCK = 1000
 function GetTime() return CLOCK end
 NOW = 1793800000
@@ -1540,7 +1541,7 @@ JOINED = {}
 function JoinChannelByName(name) JOINED[#JOINED + 1] = name end
 C_ChatInfo = {
     GetNumReservedChatWindows = function() return 3 end, -- the main window, the Combat Log and voice
-    GetChannelInfoFromIdentifier = function(name) return { zoneChannelID = name:find("^Trade") and 2 or 0 } end,
+    GetChannelInfoFromIdentifier = function(name) return { zoneChannelID = (name == "Trade" or name:find("^Trade %-")) and 2 or 0 } end,
 }
 C_Club = { GetSubscribedClubs = function() return {} end, GetStreams = function() return {} end }
 CVARS = { whisperMode = "popout" }
