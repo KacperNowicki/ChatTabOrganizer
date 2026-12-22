@@ -468,6 +468,10 @@ local function EnsureCharStructure()
     if type(charDB.combatLog) ~= "table" then
         charDB.combatLog = { hidden = false, groups = {}, channels = {} }
     end
+    -- The player's own channels and communities this character has been seen in.
+    if type(charDB.channels) ~= "table" then
+        charDB.channels = {}
+    end
     -- 0.2.x bookkeeping. The main tab is now managed directly, so it's dropped
     -- without putting anything back (the main tab is taken over as it is now).
     charDB.mainRemoved = nil
@@ -955,10 +959,11 @@ local function NormalizeChannelName(channelName)
 end
 
 -- Joined channels in number order: { { number = 2, name = "Trade", zoneID = 2 }, ... }
+-- The second result is true when some couldn't be read.
 function addon:GetJoinedChannels()
-    local channels = {}
+    local channels, hidden = {}, false
     if not GetChannelList then
-        return channels
+        return channels, hidden
     end
     local values = { GetChannelList() }
     local index = 1
@@ -966,6 +971,7 @@ function addon:GetJoinedChannels()
         local number, name = values[index], values[index + 1]
         if issecretvalue and (issecretvalue(number) or issecretvalue(name)) then
             index = index + 3 -- can't be read in restricted moments, so it is left alone
+            hidden = true
         elseif type(number) == "number" and type(name) == "string" then
             local entry = { number = number, name = name }
             if C_ChatInfo and C_ChatInfo.GetChannelInfoFromIdentifier then
@@ -980,7 +986,7 @@ function addon:GetJoinedChannels()
             index = index + 1
         end
     end
-    return channels
+    return channels, hidden
 end
 
 -- "Trade" matches "Trade", "Trade - City" and "Trade (Services)", not "Tradesmen".
@@ -1158,6 +1164,42 @@ local function AdoptExistingWindows(profile)
         end
     end
     charDB.adopted = true
+    return adopted
+end
+
+-- A channel the player joins, or a community they add to a window, is shown by the game in a
+-- window no tab knows about. That tab takes it over, or the next sync would take it out again
+-- and it would show nowhere. Once per channel: after that only the settings decide.
+local channelsThisSession = {}
+
+local function AdoptNewChannels(profile, joinedList, someHidden)
+    local known, now, adopted = charDB.channels, {}, false
+    for _, joined in ipairs(joinedList) do
+        local lowered = Lower(joined.name)
+        now[lowered] = true
+        if (joined.zoneID or 0) == 0 and not known[lowered] then
+            known[lowered] = true
+            local shown = #addon:TabsShowing("channel", joined, nil, joinedList) > 0
+                or (IsCommunityChannel(joined.name) and #addon:TabsShowing("communities") > 0)
+            for key, tab in pairs(shown and {} or profile.tabs) do
+                if tab.enabled and FrameHas(addon:GetTabFrame(key), "ContainsChannel", joined.name) then
+                    AddUnique(tab.channels, joined.name)
+                    adopted = true
+                end
+            end
+        end
+    end
+    if someHidden then
+        return adopted
+    end
+    -- Left since the last look, so joining it again counts as new. A channel that was not
+    -- there yet this session may only be late: the game joins them after the login.
+    for lowered in pairs(channelsThisSession) do
+        if not now[lowered] then
+            known[lowered] = nil
+        end
+    end
+    channelsThisSession = now
     return adopted
 end
 
@@ -1349,8 +1391,9 @@ function addon:Apply(verbose, light, reorder)
         SyncCombatLog(profile)
     end
 
-    local joinedList = self:GetJoinedChannels()
+    local joinedList, someHidden = self:GetJoinedChannels()
     local communityList = GetCommunityChannels()
+    local channelsAdopted = AdoptNewChannels(profile, joinedList, someHidden)
 
     -- Channels any window may need touching: everything joined, plus every
     -- channel a tab names, plus community streams.
@@ -1411,6 +1454,9 @@ function addon:Apply(verbose, light, reorder)
         Print(message .. ".")
     end
 
+    if channelsAdopted and self.OnChannelsChanged then
+        self:OnChannelsChanged()
+    end
     if self.OnApplied then
         self:OnApplied(result)
     end

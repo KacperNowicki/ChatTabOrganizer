@@ -238,6 +238,21 @@ section("chips", function()
     UI.Changed()
 end)
 
+section("a channel joined while the window is open", function()
+    UI.Select("main")
+    pane("tab")
+    CHANNELS[#CHANNELS + 1] = { 6, "friends" }
+    ChatFrame1:AddChannel("friends") -- as /join does
+    Fire("CHANNEL_UI_UPDATE")
+    Advance(3)
+    eq(button("6. friends").on, true, "its chip is on")
+    SimClick(reveal(button("6. friends")))
+    eq(button("6. friends").on, false, "and a click turns it off")
+    check(not ChatFrame1:ContainsChannel("friends"), "in the chat window too")
+    table.remove(CHANNELS)
+    UI.Changed()
+end)
+
 section("channels not joined", function()
     UI.Select("trade")
     pane("tab")

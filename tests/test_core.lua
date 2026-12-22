@@ -205,3 +205,73 @@ section("channels whose names start the same", function()
     CHANNELS = { { 1, "General" }, { 2, "Trade - City" }, { 3, "Services" } }
     check(ns:ResolveChannel("Trade"), "Trade still matches Trade - City")
 end)
+
+section("a channel the player joins in the game", function()
+    wipeSettings()
+    newCharacter("Aa")
+    newCharacter("Bb", function(windows) windows[1].channels = { "General", "Trade", "raidnight" } end, { "General", "Trade", "raidnight" })
+    login("Aa")
+    slashJoin("friends")
+    check(ChatFrame1:ContainsChannel("friends"), "stays in the window the game put it in")
+    check(ns:TabHasChannel("main", "friends"), "and its chip is on")
+    ns:Apply(false, false, true)
+    check(ChatFrame1:ContainsChannel("friends"), "also after a change in the settings")
+    characters.Aa.channels = { "General", "Trade", "LocalDefense", "friends" }
+    logout()
+    login("Aa")
+    check(ChatFrame1:ContainsChannel("friends"), "and after the next login")
+    ns:SetTabChannel("main", "friends", false)
+    ns:Apply(false)
+    check(not ChatFrame1:ContainsChannel("friends"), "until its chip is turned off")
+    Fire("CHANNEL_UI_UPDATE")
+    Advance(3)
+    logout()
+    login("Aa")
+    check(not ns:TabHasChannel("main", "friends") and not ChatFrame1:ContainsChannel("friends"), "it stays off")
+
+    table.remove(CHANNELS) -- /leave
+    ChatFrame1:RemoveChannel("friends")
+    Fire("CHANNEL_UI_UPDATE")
+    Advance(3)
+    slashJoin("friends")
+    check(ChatFrame1:ContainsChannel("friends"), "joining it again shows it again")
+
+    -- A channel that comes back late after a login is not a new one.
+    ns:SetTabChannel("main", "friends", false)
+    ns:Apply(false)
+    logout()
+    characters.Aa.windows[1].channels[#characters.Aa.windows[1].channels + 1] = "friends"
+    characters.Aa.channels = { "General", "Trade", "LocalDefense" }
+    login("Aa")
+    CHANNELS[#CHANNELS + 1] = { 4, "friends" }
+    Fire("CHANNEL_UI_UPDATE")
+    Advance(3)
+    check(not ns:TabHasChannel("main", "friends"), "a channel that is late after a login doesn't turn its chip on")
+
+    login("Bb")
+    check(ChatFrame1:ContainsChannel("raidnight"), "another character on the same profile keeps the channels it had")
+    check(ns:TabHasChannel("main", "raidnight"), "with the chip on")
+
+    -- A channel a tab already shows goes there only.
+    ns:SetTabChannel("guild", "officers", true)
+    ns:Apply(false)
+    slashJoin("officers")
+    check(windowNamed("Guild"):ContainsChannel("officers"), "a channel one of the tabs asks for goes to that tab")
+    check(not ChatFrame1:ContainsChannel("officers"), "and leaves the main window")
+end)
+
+section("a community the player adds to a window in the game", function()
+    wipeSettings()
+    newCharacter("Aa")
+    login("Aa")
+    for _, key in ipairs({ "main", "communities" }) do ns:SetTabCommunities(key, false) end
+    ns:Apply(false)
+    local guild = windowNamed("Guild")
+    CHANNELS[#CHANNELS + 1] = { 4, "Community:7:1" }
+    guild:AddChannel("Community:7:1")
+    Fire("CHANNEL_UI_UPDATE")
+    Advance(3)
+    check(guild:ContainsChannel("Community:7:1"), "stays there")
+    check(guild.events.CHAT_MSG_COMMUNITIES_CHANNEL, "and its messages arrive")
+    check(not ChatFrame1:ContainsChannel("Community:7:1"), "only there")
+end)
