@@ -477,10 +477,26 @@ local function EnsureCharStructure()
     charDB.mainRemoved = nil
 end
 
+-- The profile of characters that never picked one: "Default", or what the player renamed it
+-- to. without: a profile that is about to go.
+function addon:GetFallbackProfile(without)
+    local renamed = db.defaultProfile
+    if renamed and renamed ~= without and db.profiles[renamed] then
+        return renamed
+    elseif without ~= "Default" and db.profiles.Default then
+        return "Default"
+    end
+    for _, name in ipairs(self:ListProfiles()) do
+        if name ~= without then
+            return name
+        end
+    end
+end
+
 function addon:GetProfileName()
     local name = db.chars[CharacterKey()]
     if not name or not db.profiles[name] then
-        name = db.profiles.Default and "Default" or next(db.profiles)
+        name = self:GetFallbackProfile()
     end
     return name
 end
@@ -521,7 +537,7 @@ function addon:ProfileUsers(name)
             users[#users + 1] = charKey
         end
     end
-    if name == "Default" and not db.chars[me] and not IndexOf(users, me) then
+    if name == self:GetProfileName() and not IndexOf(users, me) then
         users[#users + 1] = me
     end
     table.sort(users)
@@ -583,6 +599,9 @@ function addon:RenameProfile(old, new)
     if validName == old or not db.profiles[old] then
         return true
     end
+    if old == self:GetFallbackProfile() then
+        db.defaultProfile = validName
+    end
     db.profiles[validName] = db.profiles[old]
     db.profiles[old] = nil
     for charKey, profileName in pairs(db.chars) do
@@ -605,8 +624,11 @@ function addon:DeleteProfile(name)
         return false, "You need at least one profile."
     end
     local wasMine = self:GetProfileName() == name
+    local fallback = self:GetFallbackProfile(name)
+    if name == self:GetFallbackProfile() then
+        db.defaultProfile = fallback
+    end
     db.profiles[name] = nil
-    local fallback = db.profiles.Default and "Default" or self:ListProfiles()[1]
     for charKey, profileName in pairs(db.chars) do
         if profileName == name then
             db.chars[charKey] = fallback

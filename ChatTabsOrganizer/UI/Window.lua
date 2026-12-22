@@ -197,7 +197,7 @@ local function ShowManageProfiles()
         row.delete:SetEnabled(#names > 1)
         row.delete.tip = #names > 1 and "Delete" or "You need at least one profile."
         row.delete:SetScript("OnClick", function()
-            Kit.Confirm("Delete Profile", "Delete " .. name .. "? Characters using it switch to Default.", "Delete", true, function()
+            Kit.Confirm("Delete Profile", "Delete " .. name .. "? Characters using it switch to " .. addon:GetFallbackProfile(name) .. ".", "Delete", true, function()
                 local ok, fallback = addon:DeleteProfile(name)
                 if ok then
                     UI.SetStatus("Deleted " .. name .. ". Its characters use " .. fallback .. " now.")
