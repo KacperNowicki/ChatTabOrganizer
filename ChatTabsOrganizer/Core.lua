@@ -1941,7 +1941,8 @@ local function OnWindowRenamed(frame, name, doNotSave)
     for key, owned in pairs(charDB.owned) do
         if type(owned) == "table" and owned.id == id then
             if IsWindowActive(id) then
-                owned.name = rename(key) or owned.name
+                -- A name the tab can't have: the window stays the tab's, and the next update puts its name back.
+                owned.name = rename(key) or GetWindowName(id)
             else
                 charDB.owned[key] = nil -- closed, and the game now opens another window in its place
             end

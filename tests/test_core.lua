@@ -388,6 +388,21 @@ section("a tab renamed in the game's own menu", function()
     eq(CHAT_WINDOWS[1].name, "Everything", "but a reset doesn't take its name")
 end)
 
+section("a name from the game's own menu that a tab can't have", function()
+    local LONG = ("x"):rep(31) -- the game takes 31 letters
+    for _, case in ipairs({ { "guild", "" }, { "guild", LONG }, { "guild", "Party" }, { "trade", "Guild" }, { "guild", "Loot" } }) do
+        wipeSettings()
+        newCharacter("Aa")
+        login("Aa")
+        local windows, name = openWindows(), ns:GetTabName(case[1])
+        FCF_SetWindowName(windowNamed(name), case[2])
+        logout()
+        login("Aa")
+        eq(ns:GetTabName(case[1]), name, ("%s called '%s' keeps its name in the settings"):format(name, case[2]))
+        eq(openWindows(), windows, "and gets it back at the next login, without another window")
+    end
+end)
+
 section("reordering after a fight with hidden chat lines", function()
     wipeSettings()
     newCharacter("Aa")
