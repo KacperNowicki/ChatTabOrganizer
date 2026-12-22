@@ -1570,9 +1570,11 @@ function GetChannelName(name)
 end
 JOINED = {}
 function JoinChannelByName(name) JOINED[#JOINED + 1] = name end
+-- The game's own channels, "Trade" or "Trade - City". Any other channel is one the player joined: 0.
+local ZONE_CHANNELS = { General = 1, Trade = 2, LocalDefense = 22, LookingForGroup = 26, Services = 42 }
 C_ChatInfo = {
     GetNumReservedChatWindows = function() return 3 end, -- the main window, the Combat Log and voice
-    GetChannelInfoFromIdentifier = function(name) return { zoneChannelID = (name == "Trade" or name:find("^Trade %-")) and 2 or 0 } end,
+    GetChannelInfoFromIdentifier = function(name) return { zoneChannelID = ZONE_CHANNELS[name:match("^(%a+) %- ") or name] or 0 } end,
 }
 C_Club = { GetSubscribedClubs = function() return {} end, GetStreams = function() return {} end }
 CVARS = { whisperMode = "popout" }
