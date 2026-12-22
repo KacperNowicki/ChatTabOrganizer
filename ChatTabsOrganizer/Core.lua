@@ -1467,8 +1467,9 @@ function addon:Apply(verbose, light, reorder)
             db.legacyRaidTabName = nil
         end
 
+        -- First of all, so a tab that opens now can have the window.
         for key in pairs(charDB.owned) do
-            if not profile.tabs[key] then
+            if not (profile.tabs[key] and profile.tabs[key].enabled) then
                 result.closed = result.closed + CloseOwnedFrame(key)
             end
         end
@@ -1512,8 +1513,6 @@ function addon:Apply(verbose, light, reorder)
                 result.missing = result.missing + 1
                 result.missingNames[#result.missingNames + 1] = tab.name
             end
-        elseif not light then
-            result.closed = result.closed + CloseOwnedFrame(key)
         end
     end
 
