@@ -273,6 +273,31 @@ section("channels not joined", function()
     ns:SetTabChannel("trade", "Lfg", false)
 end)
 
+section("a name typed without Enter", function()
+    local party, combat = ns:GetTabName("party"), CHAT_WINDOWS[2].name
+    pane("tab")
+    SimClick(tabButton("guild"))
+    local box = find(window, function(f) return f.placeholder and f.placeholder:GetText() == "Tab name" end, "name box")
+    SimType(box, "Guildies")
+    SimClick(tabButton("party")) -- the box keeps the keyboard, as in the game
+    eq(ns:GetTabName("party"), party, "clicking another tab doesn't rename that one")
+    eq(ns:GetTabName("guild"), "Guildies", "the name goes to the tab it was typed for")
+    eq(box:GetText(), party, "and the box shows the tab you clicked")
+    if box:HasFocus() then SimEnter(box) end
+    eq(ns:GetTabName("party"), party, "also after Enter")
+    SimClick(tabButton("guild"))
+    SimType(box, party)
+    SimClick(tabButton("party"))
+    eq(ns:GetTabName("guild"), "Guildies", "a name that is taken is dropped")
+    check(not box.hasError and box:GetText() == party, "without a mark on the other tab")
+    SimClick(tabButton("guild"))
+    SimType(box, "Guild")
+    SimClick(tabButton("combat"))
+    box:ClearFocus() -- the game takes it when the box is hidden
+    eq(ns:GetTabName("guild"), "Guild", "the Combat Log tab too")
+    eq(CHAT_WINDOWS[2].name, combat, "which keeps its name")
+end)
+
 section("the strip", function()
     UI.Select("main")
     for _, button in ipairs({ tabButton("main"), tabButton("combat"), tabButton("plus"), tabButton("guild") }) do

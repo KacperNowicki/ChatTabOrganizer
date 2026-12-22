@@ -144,8 +144,12 @@ local function BuildTabPane(pane)
     local stateText = Kit.Text(content, "small", "text2")
     stateText:SetWordWrap(true)
 
+    -- Clicking elsewhere leaves the box focused, so it keeps the tab it was filled for.
     local function CommitName(self)
-        local key = UI.state.sel
+        local key = self.key
+        if not key or addon:GetTab(key) ~= self.tab then
+            return -- the tab is gone, or the profile changed
+        end
         local current = addon:GetTabName(key)
         if self:GetText() == current then
             nameError:SetText("")
@@ -166,7 +170,9 @@ local function BuildTabPane(pane)
     nameInput:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     nameInput:HookScript("OnEditFocusLost", CommitName)
     nameInput:SetScript("OnEscapePressed", function(self)
-        self:SetText(addon:GetTabName(UI.state.sel))
+        if addon:GetTab(self.key) then
+            self:SetText(addon:GetTabName(self.key))
+        end
         self:ClearFocus()
     end)
 
@@ -332,6 +338,9 @@ local function BuildTabPane(pane)
     function pane:Refresh()
         local key = UI.state.sel
         local isCombat = key == "combat"
+        if nameInput:HasFocus() and nameInput.tab ~= addon:GetTab(key) then
+            nameInput:ClearFocus() -- another tab now: the name typed so far goes to its own
+        end
         combat:SetShown(isCombat)
         for _, widget in ipairs(tabWidgets) do
             widget:SetShown(not isCombat)
@@ -365,6 +374,7 @@ local function BuildTabPane(pane)
 
         Place(nameInput, content, x, y)
         if not nameInput:HasFocus() then
+            nameInput.key, nameInput.tab = key, tab
             nameInput:SetText(addon:GetTabName(key))
             nameInput:SetCursorPosition(0)
             nameInput:SetError(false)
