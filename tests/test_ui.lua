@@ -279,12 +279,14 @@ section("a name typed without Enter", function()
     SimClick(tabButton("guild"))
     local box = find(window, function(f) return f.placeholder and f.placeholder:GetText() == "Tab name" end, "name box")
     SimType(box, "Guildies")
-    SimClick(tabButton("party")) -- the box keeps the keyboard, as in the game
-    eq(ns:GetTabName("party"), party, "clicking another tab doesn't rename that one")
+    SimClick(tabButton("party"), "RightButton") -- the box keeps the keyboard: only a left click takes it
+    eq(ns:GetTabName("party"), party, "a right click on another tab doesn't rename that one")
     eq(ns:GetTabName("guild"), "Guildies", "the name goes to the tab it was typed for")
     eq(box:GetText(), party, "and the box shows the tab you clicked")
-    if box:HasFocus() then SimEnter(box) end
-    eq(ns:GetTabName("party"), party, "also after Enter")
+    SimClick(row("Turn Off"))
+    eq(ns:GetTabName("party"), party, "also after a click in the menu")
+    ns:SetTabEnabled("party", true)
+    UI.Changed()
     SimClick(tabButton("guild"))
     SimType(box, party)
     SimClick(tabButton("party"))

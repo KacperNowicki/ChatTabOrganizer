@@ -144,7 +144,7 @@ local function BuildTabPane(pane)
     local stateText = Kit.Text(content, "small", "text2")
     stateText:SetWordWrap(true)
 
-    -- Clicking elsewhere leaves the box focused, so it keeps the tab it was filled for.
+    -- A right click elsewhere leaves the box focused, so it keeps the tab it was filled for.
     local function CommitName(self)
         local key = self.key
         if not key or addon:GetTab(key) ~= self.tab then
