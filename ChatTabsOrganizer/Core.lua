@@ -1056,6 +1056,21 @@ function addon:ResolveChannel(configuredName, joinedList)
     return nil
 end
 
+-- What the settings call a channel. The game's name for a community is "Community:123:1";
+-- its own name can be hidden (in restricted moments) or unknown (another character's).
+function addon:GetChannelLabel(name)
+    if not IsCommunityChannel(name) then
+        return name
+    end
+    local ok, label = SafeCall(ChatFrameUtil and ChatFrameUtil.ResolveChannelName, name)
+    if ok and not (issecretvalue and issecretvalue(label)) and type(label) == "string" and label:find("[%w\128-\255]") then
+        return label
+    end
+    return "Community"
+end
+
+addon.IsCommunityChannel = IsCommunityChannel
+
 function addon:JoinChannel(name)
     if not JoinChannelByName then
         return false

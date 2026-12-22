@@ -126,7 +126,7 @@ local function BuildLines(key)
                 if matches then
                     usedChannels[channel.name] = true
                     local r, g, b = TypeColor("CHANNEL" .. channel.number)
-                    lines[#lines + 1] = { "[" .. channel.number .. ". " .. channel.name .. "] " .. sample.text(), r, g, b }
+                    lines[#lines + 1] = { "[" .. channel.number .. ". " .. addon:GetChannelLabel(channel.name) .. "] " .. sample.text(), r, g, b }
                     break
                 end
             end
@@ -135,13 +135,8 @@ local function BuildLines(key)
             if Kit.IsSecret(number) then
                 number = nil -- in restricted moments: white, and no number
             end
-            local display = communities[1]
-            if ChatFrameUtil and ChatFrameUtil.ResolveChannelName then
-                local ok, resolved = pcall(ChatFrameUtil.ResolveChannelName, communities[1])
-                display = ok and resolved or display
-            end
             local r, g, b = TypeColor("CHANNEL" .. (number or ""))
-            lines[#lines + 1] = { "[" .. (number and number .. ". " or "") .. display .. "] " .. sample.text(), r, g, b }
+            lines[#lines + 1] = { "[" .. (number and number .. ". " or "") .. addon:GetChannelLabel(communities[1]) .. "] " .. sample.text(), r, g, b }
         end
     end
     return lines

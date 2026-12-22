@@ -412,6 +412,40 @@ section("communities in a restricted moment", function()
     UI.Refresh()
 end)
 
+section("the name of a community", function()
+    local util, isSecret = ChatFrameUtil, issecretvalue
+    local answer = function() return "Knitters" end
+    ChatFrameUtil = { ResolveChannelName = function(name) return answer(name) end }
+    CHANNELS[#CHANNELS + 1] = { 7, "Community:9:1" }
+    ns:SetTabChannel("trade", "Community:9:1", true)
+    ns:SetTabChannel("trade", "Community:9:2", true) -- another character's
+    UI.Select("trade")
+    pane("tab")
+    eq(button("7. Knitters").on, true, "is on its chip, not its number")
+    for _, frame in ipairs(Descendants(window)) do
+        if frame:IsVisible() and frame.name and frame.join then
+            check(plain(frame.name:GetText()):find("Community:") == nil, "a community has no Join button, that only joins channels")
+        end
+    end
+    answer = function() return "\208\156\208\184\209\128" end
+    UI.Refresh()
+    check(button("7. \208\156\208\184\209\128"), "in any alphabet")
+    answer = function() error("attempt to compare a secret number value") end -- in a boss fight
+    UI.Refresh()
+    check(button("7. Community"), "a plain word when the name is hidden")
+    answer = function() return SECRET end
+    UI.Refresh()
+    check(button("7. Community"), "in either way")
+    answer = function() return "" end -- not a member any more
+    UI.Refresh()
+    check(button("7. Community"), "or gone")
+    ns:SetTabChannel("trade", "Community:9:1", false)
+    ns:SetTabChannel("trade", "Community:9:2", false)
+    table.remove(CHANNELS)
+    ChatFrameUtil, issecretvalue = util, isSecret
+    UI.Changed()
+end)
+
 section("menus", function()
     SimClick(window.profile)
     check(menu():IsShown(), "the profile menu opens")

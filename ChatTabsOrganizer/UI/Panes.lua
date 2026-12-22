@@ -480,7 +480,7 @@ local function BuildTabPane(pane)
             end
             chip.channel = channel
             local others = addon:TabsShowing("channel", channel, key, joined)
-            SetChip(chip, Kit.CODE.text3 .. channel.number .. ".|r " .. channel.name, others, {
+            SetChip(chip, Kit.CODE.text3 .. channel.number .. ".|r " .. addon:GetChannelLabel(channel.name), others, {
                 on = addon:TabChannelFor(key, channel, joined) ~= nil,
                 dot = DotColor("CHANNEL" .. channel.number),
             })
@@ -508,7 +508,8 @@ local function BuildTabPane(pane)
 
         local missing = {}
         for _, configured in ipairs(tab.channels) do
-            if not addon:ResolveChannel(configured, joined) then
+            -- Join only works for channels, not for a community of another character.
+            if not addon.IsCommunityChannel(configured) and not addon:ResolveChannel(configured, joined) then
                 missing[#missing + 1] = configured
             end
         end
