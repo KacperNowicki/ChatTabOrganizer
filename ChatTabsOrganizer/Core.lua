@@ -877,6 +877,13 @@ local function EnsureChatFrame(key, tab, findOnly)
     return frame, created, duplicatesClosed
 end
 
+local function SelectedWindow()
+    if FCFDock_GetSelectedWindow and GENERAL_CHAT_DOCK then
+        local ok, window = pcall(FCFDock_GetSelectedWindow, GENERAL_CHAT_DOCK)
+        return ok and window or nil
+    end
+end
+
 -- Keeps the docked tabs in the configured order, after the reserved windows.
 -- A window the player took out of the dock stays out: docking it loses its place and size.
 local function OrderDock(managedFrames)
@@ -909,11 +916,7 @@ local function OrderDock(managedFrames)
         end
     end
 
-    local selected
-    if FCFDock_GetSelectedWindow then
-        local ok, window = pcall(FCFDock_GetSelectedWindow, GENERAL_CHAT_DOCK)
-        selected = ok and window or nil
-    end
+    local selected = SelectedWindow()
 
     -- FCF_DockFrame ignores frames that are already docked, so undock first.
     for _, frame in ipairs(frames) do
@@ -1269,11 +1272,8 @@ local function SyncCombatLog(profile)
         if IsCombatLogShown() then
             -- Remember what it showed so showing it again restores it.
             state.groups, state.channels = ReadFrameFilters(frame)
-            if FCFDock_GetSelectedWindow and FCFDock_SelectWindow and GENERAL_CHAT_DOCK then
-                local ok, selected = pcall(FCFDock_GetSelectedWindow, GENERAL_CHAT_DOCK)
-                if ok and selected == frame then
-                    SafeCall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, MainFrame())
-                end
+            if SelectedWindow() == frame then
+                SafeCall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, MainFrame())
             end
             SafeCall(FCF_Close, frame)
         end
@@ -1411,7 +1411,7 @@ function addon:Apply(verbose, light, reorder)
 
     local result = { configured = 0, missing = 0, closed = 0, missingNames = {}, adopted = 0 }
     local managedFrames = {}
-    local createdAny = false
+    local created, selected = 0, SelectedWindow()
 
     if not light then
         AdoptMain(profile)
@@ -1457,12 +1457,12 @@ function addon:Apply(verbose, light, reorder)
     for _, key in ipairs(profile.tabOrder) do
         local tab = profile.tabs[key]
         if tab.enabled then
-            local frame, created, duplicatesClosed = EnsureChatFrame(key, tab, light)
+            local frame, isNew, duplicatesClosed = EnsureChatFrame(key, tab, light)
             result.closed = result.closed + duplicatesClosed
             if frame then
-                if created then
+                if isNew then
                     ClearFrameFilters(frame)
-                    createdAny = true
+                    created = created + 1
                 end
                 SyncFrame(frame, tab, joinedList, communityList, knownChannels)
                 managedFrames[#managedFrames + 1] = frame
@@ -1476,7 +1476,12 @@ function addon:Apply(verbose, light, reorder)
         end
     end
 
-    if not light and (reorder or createdAny) then
+    -- The game puts a new window in front. That suits one tab the player adds, not the last of
+    -- several that open at the first login or with another profile.
+    if created > 1 and selected and selected.isDocked then
+        SafeCall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, selected)
+    end
+    if not light and (reorder or created > 0) then
         OrderDock(managedFrames)
     end
 

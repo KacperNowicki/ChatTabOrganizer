@@ -399,3 +399,20 @@ section("reordering after a fight with hidden chat lines", function()
     for i, id in ipairs(characters.Aa.windows.dock) do saved[i] = characters.Aa.windows[id].window.name end
     eq(table.concat(saved, ", "), "General, Guild, Communities, Trade, Party", "and the game remembers it for the next login")
 end)
+
+section("which tab is in front", function()
+    wipeSettings()
+    newCharacter("Aa")
+    login("Aa")
+    local function front() return CHAT_WINDOWS[FCFDock_GetSelectedWindow(GENERAL_CHAT_DOCK).id].name end
+    eq(front(), "General", "after the first login the main window")
+    ns:SetTabEnabled("loot", true)
+    ns:Apply(false)
+    eq(front(), "Loot", "a tab you turn on comes to the front")
+    FCFDock_SelectWindow(GENERAL_CHAT_DOCK, windowNamed("Guild"))
+    local _, name = ns:NewProfile("Other", "Default")
+    ns:GetProfile().tabs.party.enabled, ns:GetProfile().tabs.trade.enabled = false, false
+    ns:Apply(false)
+    ns:UseProfile(name)
+    eq(front(), "Guild", "another profile leaves the tab you were on in front")
+end)
