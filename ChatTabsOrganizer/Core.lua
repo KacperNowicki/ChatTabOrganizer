@@ -922,6 +922,9 @@ local function OrderDock(managedFrames)
         end
         SafeCall(FCF_DockFrame, frame)
     end
+    -- Docking rebuilds the window's chat lines (12.1.7). Lines from a boss fight can make that
+    -- fail before the game has saved the dock, and the window would be closed at the next login.
+    SafeCall(FCF_SaveDock)
 
     if selected and FCFDock_SelectWindow then
         SafeCall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, selected)

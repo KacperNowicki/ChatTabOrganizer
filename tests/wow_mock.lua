@@ -1450,6 +1450,16 @@ function GetChatWindowInfo(id)
     end
     return w.name, w.size, w.r, w.g, w.b, w.a, w.shown and not position, false, position, false
 end
+-- Docking and undocking rebuild a window's group and whisper lines (Retail 12.1.7). For lines from
+-- a boss fight their hidden values make that an error, at the very end, before the dock is saved.
+local function rebuildLines(frame)
+    if FLAVOR == "retail" and frame.hiddenLines then error("attempt to compare local 'arg3' (a secret string value)", 0) end
+end
+-- What the game remembers for the next login: docked is a place in the dock, shown an undocked window.
+function FCF_SaveDock()
+    for i, frame in ipairs(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES) do CHAT_WINDOWS[frame.id].docked = i end
+end
+FCF_SaveDock()
 function FCF_IsChatWindowIndexActive(id)
     return CHAT_WINDOWS[id].shown or _G["ChatFrame" .. id].isDocked
 end
@@ -1481,15 +1491,20 @@ function FCF_DockFrame(frame, index, selected)
     local docked = GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES
     table.insert(docked, index and math.min(index, #docked + 1) or #docked + 1, frame)
     frame.isDocked, frame.place = 1, nil
-    CHAT_WINDOWS[frame.id].shown = true
+    CHAT_WINDOWS[frame.id].shown = false
+    rebuildLines(frame)
+    FCF_SaveDock()
     if selected then FCFDock_SelectWindow(GENERAL_CHAT_DOCK, frame) end
 end
 function FCF_UnDockFrame(frame)
     if frame == DEFAULT_CHAT_FRAME or not frame.isDocked then return end
     dockChanged()
+    CHAT_WINDOWS[frame.id].docked = nil
     set(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES, frame, false)
     frame.isDocked = nil
     if GENERAL_CHAT_DOCK.selected == frame then GENERAL_CHAT_DOCK.selected = GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES[1] end
+    rebuildLines(frame)
+    FCF_SaveDock()
 end
 -- The player drags a tab out of the dock and puts the window somewhere.
 function SimUndock(frame, x, y)

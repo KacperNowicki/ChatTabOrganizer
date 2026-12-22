@@ -25,8 +25,11 @@ local ns
 local characters, current = {}, nil
 
 local function saveWindows()
-    local out = { dock = {}, selected = GENERAL_CHAT_DOCK.selected and GENERAL_CHAT_DOCK.selected.id }
-    for i, frame in ipairs(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES) do out.dock[i] = frame.id end
+    local out = { dock = {} }
+    for id = 1, 10 do
+        if CHAT_WINDOWS[id].docked then out.dock[#out.dock + 1] = id end
+    end
+    table.sort(out.dock, function(a, b) return CHAT_WINDOWS[a].docked < CHAT_WINDOWS[b].docked end)
     for id = 1, 10 do
         local frame = _G["ChatFrame" .. id]
         out[id] = { window = copy(CHAT_WINDOWS[id]), groups = copy(frame.messageTypeList), channels = copy(frame.channelList), place = copy(frame.place) }
@@ -39,7 +42,7 @@ local function loadWindows(saved)
         local frame, w = _G["ChatFrame" .. id], saved[id]
         CHAT_WINDOWS[id] = copy(w.window)
         frame.messageTypeList, frame.channelList, frame.place = copy(w.groups), copy(w.channels), copy(w.place)
-        frame.events, frame.isDocked = { CHAT_MSG_COMMUNITIES_CHANNEL = true }, nil
+        frame.events, frame.isDocked, frame.hiddenLines = { CHAT_MSG_COMMUNITIES_CHANNEL = true }, nil, nil
         for _, group in ipairs(frame.messageTypeList) do
             for _, event in ipairs(ChatTypeGroup[group]) do frame.events[event] = true end
         end
@@ -380,4 +383,19 @@ section("a tab renamed in the game's own menu", function()
     FCF_SetWindowName(ChatFrame1, GENERAL) -- what Reset Chat Windows does
     ns:Apply(false)
     eq(CHAT_WINDOWS[1].name, "Everything", "but a reset doesn't take its name")
+end)
+
+section("reordering after a fight with hidden chat lines", function()
+    wipeSettings()
+    newCharacter("Aa")
+    login("Aa")
+    local party = windowNamed("Party")
+    party.hiddenLines = true
+    ns:SetTabPosition("party", #ns:GetTabOrder())
+    ns:Apply(false, false, true)
+    eq(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES[#GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES], party, "the tab moves")
+    logout()
+    local saved = {}
+    for i, id in ipairs(characters.Aa.windows.dock) do saved[i] = characters.Aa.windows[id].window.name end
+    eq(table.concat(saved, ", "), "General, Guild, Communities, Trade, Party", "and the game remembers it for the next login")
 end)
