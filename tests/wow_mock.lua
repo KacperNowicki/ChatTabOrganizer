@@ -1383,11 +1383,9 @@ for _, group in ipairs({ "SAY", "YELL", "EMOTE", "GUILD", "OFFICER", "GUILD_ACHI
     ChatTypeGroup[group] = { "CHAT_MSG_" .. group }
     ChatTypeInfo[group] = { r = 1, g = 0.5, b = 0.25 }
 end
-if FLAVOR == "retail" then
-    ChatTypeGroup.COLLECTED_APPEARANCE = { "CHAT_MSG_COLLECTED_APPEARANCE" }
-    ChatTypeInfo.COLLECTED_APPEARANCE = { r = 1, g = 1, b = 0 }
-end
-COMBAT_LOG, SAY = "Combat Log", "Say"
+ChatTypeGroup.COLLECTED_APPEARANCE = { "CHAT_MSG_COLLECTED_APPEARANCE" }
+ChatTypeInfo.COLLECTED_APPEARANCE = { r = 1, g = 1, b = 0 }
+COMBAT_LOG, VOICE, GENERAL, SAY = "Combat Log", "Text to Speech", "General", "Say"
 Constants = { ChatFrameConstants = { MaxChatWindows = 10 } }
 
 local function set(list, value, on)
@@ -1407,10 +1405,18 @@ for id = 1, 10 do
     function frame:GetEffectiveScale() return SCREEN.uiScale end
     function frame:GetFont() return unpack(self.font) end
     function frame:SetFont(path, size, flags) checkMedia(path, true); num(size, "SetFont size"); self.font = { path, size, flags } end
-    function frame:AddMessageGroup(g) set(self.messageTypeList, g, true) end
-    function frame:RemoveMessageGroup(g) set(self.messageTypeList, g, false) end
+    -- The game registers this one for every window from the start, without a message group for it.
+    frame.events = { CHAT_MSG_COMMUNITIES_CHANNEL = true }
+    local function listen(g, on)
+        for _, event in ipairs(ChatTypeGroup[g] or {}) do frame.events[event] = on end
+    end
+    function frame:AddMessageGroup(g) set(self.messageTypeList, g, true); listen(g, true) end
+    function frame:RemoveMessageGroup(g) set(self.messageTypeList, g, false); listen(g, nil) end
     function frame:ContainsMessageGroup(g) return has(self.messageTypeList, g) end
-    function frame:RemoveAllMessageGroups() self.messageTypeList = {} end
+    function frame:RemoveAllMessageGroups()
+        for _, g in ipairs(self.messageTypeList) do listen(g, nil) end
+        self.messageTypeList = {}
+    end
     function frame:AddChannel(c) set(self.channelList, c, true) end
     function frame:RemoveChannel(c) set(self.channelList, c, false) end
     function frame:ContainsChannel(c) return has(self.channelList, c) end
@@ -1421,38 +1427,88 @@ for id = 1, 10 do
 end
 CHAT_WINDOWS[1].name, CHAT_WINDOWS[1].shown = "General", true
 CHAT_WINDOWS[2].name, CHAT_WINDOWS[2].shown = "Combat Log", true
+CHAT_WINDOWS[3].name = "Text to Speech"
 DEFAULT_CHAT_FRAME, COMBATLOG = ChatFrame1, ChatFrame2
 ChatFrame1.messageTypeList = { "SAY", "YELL", "GUILD", "WHISPER", "SYSTEM", "CHANNEL" }
 ChatFrame1.channelList = { "General", "Trade" }
 CHAT_FRAMES = {}
 GENERAL_CHAT_DOCK = { DOCKED_CHAT_FRAMES = { ChatFrame1, ChatFrame2 } }
-ChatFrame1.isDocked, ChatFrame2.isDocked = true, true
+ChatFrame1.isDocked, ChatFrame2.isDocked = 1, 1
 
-function GetChatWindowInfo(id)
-    local w = CHAT_WINDOWS[id]
-    return w.name, w.size, w.r, w.g, w.b, w.a, w.shown, false, w.shown and id or nil, false
+-- Every change to the dock, for tests that expect none. In a fight the game blocks an addon
+-- that shows or hides the main window, which any change to the dock does.
+DOCK_CHANGES = 0
+local function dockChanged()
+    DOCK_CHANGES = DOCK_CHANGES + 1
+    if COMBAT then error("ADDON_ACTION_BLOCKED: the chat dock was changed in combat", 0) end
 end
-function FCF_IsChatWindowIndexActive(id) return CHAT_WINDOWS[id].shown end
+-- As in the game, a docked window is not saved as shown.
+function GetChatWindowInfo(id)
+    local w, position = CHAT_WINDOWS[id], nil
+    for i, frame in ipairs(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES) do
+        if frame.id == id then position = i end
+    end
+    return w.name, w.size, w.r, w.g, w.b, w.a, w.shown and not position, false, position, false
+end
+function FCF_IsChatWindowIndexActive(id)
+    return CHAT_WINDOWS[id].shown or _G["ChatFrame" .. id].isDocked
+end
 function FCF_OpenNewWindow(name, noDefaultChannels)
-    for id = 3, 10 do
-        if not CHAT_WINDOWS[id].shown then
-            CHAT_WINDOWS[id].name, CHAT_WINDOWS[id].shown = name, true
-            FCF_DockFrame(_G["ChatFrame" .. id])
-            return _G["ChatFrame" .. id]
+    for id = C_ChatInfo.GetNumReservedChatWindows() + 1, Constants.ChatFrameConstants.MaxChatWindows do
+        if not FCF_IsChatWindowIndexActive(id) then
+            local w, frame = CHAT_WINDOWS[id], _G["ChatFrame" .. id]
+            w.r, w.g, w.b, w.a = 0, 0, 0, 0.25
+            frame:RemoveAllMessageGroups()
+            frame:RemoveAllChannels()
+            FCF_SetWindowName(frame, name)
+            w.shown = true
+            FCF_DockFrame(frame, #GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES + 1, true)
+            return frame
         end
     end
 end
-function FCF_Close(frame) CHAT_WINDOWS[frame.id].shown = false; FCF_UnDockFrame(frame) end
-function FCF_DockFrame(frame) set(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES, frame, true); frame.isDocked = true; CHAT_WINDOWS[frame.id].shown = true end
-function FCF_UnDockFrame(frame) set(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES, frame, false); frame.isDocked = nil end
-function FCF_SetWindowName(frame, name) CHAT_WINDOWS[frame.id].name = name end
+function FCF_Close(frame)
+    if frame == DEFAULT_CHAT_FRAME then return end
+    FCF_UnDockFrame(frame)
+    CHAT_WINDOWS[frame.id].shown = false
+    frame:RemoveAllMessageGroups()
+    frame:RemoveAllChannels()
+end
+-- A docked window lies on the main one: the place it had by itself is gone.
+function FCF_DockFrame(frame, index, selected)
+    if frame.isDocked then return end
+    dockChanged()
+    local docked = GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES
+    table.insert(docked, index and math.min(index, #docked + 1) or #docked + 1, frame)
+    frame.isDocked, frame.place = 1, nil
+    CHAT_WINDOWS[frame.id].shown = true
+    if selected then FCFDock_SelectWindow(GENERAL_CHAT_DOCK, frame) end
+end
+function FCF_UnDockFrame(frame)
+    if frame == DEFAULT_CHAT_FRAME or not frame.isDocked then return end
+    dockChanged()
+    set(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES, frame, false)
+    frame.isDocked = nil
+    if GENERAL_CHAT_DOCK.selected == frame then GENERAL_CHAT_DOCK.selected = GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES[1] end
+end
+-- The player drags a tab out of the dock and puts the window somewhere.
+function SimUndock(frame, x, y)
+    FCF_UnDockFrame(frame)
+    CHAT_WINDOWS[frame.id].shown, frame.place = true, { x, y }
+end
+function FCF_SetWindowName(frame, name)
+    if not name or name == "" then
+        name = ({ GENERAL, COMBAT_LOG, VOICE })[frame.id] or ("Chat " .. frame.id)
+    end
+    CHAT_WINDOWS[frame.id].name = name
+end
 function FCF_SetWindowColor(frame, r, g, b) local w = CHAT_WINDOWS[frame.id]; w.r, w.g, w.b = r, g, b end
 function FCF_SetWindowAlpha(frame, a) CHAT_WINDOWS[frame.id].a = a end
 function FCF_SetChatWindowFontSize(_, frame, size) CHAT_WINDOWS[frame.id].size = size end
 function FCF_OpenTemporaryWindow() end
 function FCF_ResetChatWindows() end
 function FCFDock_GetSelectedWindow(dock) return dock.selected or ChatFrame1 end
-function FCFDock_SelectWindow(dock, frame) dock.selected = frame end
+function FCFDock_SelectWindow(dock, frame) dockChanged(); dock.selected = frame end
 
 -- number, name, disabled for each joined channel.
 CHANNELS = { { 1, "General - Elwynn Forest" }, { 2, "Trade - City" }, { 5, "MyGuildFriendsAndTheirFriendsToo" } }
@@ -1468,7 +1524,7 @@ end
 JOINED = {}
 function JoinChannelByName(name) JOINED[#JOINED + 1] = name end
 C_ChatInfo = {
-    GetNumReservedChatWindows = function() return 2 end,
+    GetNumReservedChatWindows = function() return 3 end, -- the main window, the Combat Log and voice
     GetChannelInfoFromIdentifier = function(name) return { zoneChannelID = name:find("^Trade") and 2 or 0 } end,
 }
 C_Club = { GetSubscribedClubs = function() return {} end, GetStreams = function() return {} end }
