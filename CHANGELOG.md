@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.0 - 2026-12-22
+
+New look:
+
+- The settings window has a new design, with new colors and an easier to read font.
+
+Channels and communities:
+
+- Channels you join yourself now show in your main tab. Before, they could show nowhere.
+- Your communities keep showing in the windows you had them in, and when you turn off All Communities.
+- Private channels with similar names, like Trade and Trade-EU, are no longer mixed up.
+- Resetting a profile or the default tabs keeps the channels you joined.
+- Joined and left messages no longer go missing right after login.
+
+Windows and tabs:
+
+- Windows you undocked stay where you put them.
+- Rename a tab in the game's own chat menu and the addon keeps the new name. Before, a second window opened.
+- New or moved tabs no longer cause errors in combat. If tabs overlap after a fight, type `/reload`.
+- The tab you were on stays in front when several tabs open.
+
+Profiles:
+
+- Renaming or deleting the Default profile no longer moves other characters to another profile.
+- The main tab's name no longer follows you to a profile that has none.
+
+Settings window:
+
+- A tab name you typed always goes to the tab you typed it for.
+- Dragging a tab and pressing Escape no longer leaves it stuck to the mouse.
+
 ## 0.3.7 - 2026-12-16
 
 - Fixed an error when your chat windows were updated during a boss fight, Mythic+ run or PvP match while you're in a community. 0.3.6 only fixed part of it.
