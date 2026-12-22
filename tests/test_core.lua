@@ -493,6 +493,15 @@ section("the main tab's name with another profile", function()
     FCF_SetWindowName(ChatFrame1, "Main") -- the player, in the game's own menu
     ns:Apply(false)
     eq(CHAT_WINDOWS[1].name, "Main", "a name given in the game's menu is left alone")
+
+    for _, name in ipairs({ "Everything", "", ("x"):rep(31), "Guild" }) do -- the last three are refused
+        ns:UseProfile("Default")
+        FCF_SetWindowName(ChatFrame1, name)
+        ns:UseProfile(plain)
+        eq(CHAT_WINDOWS[1].name, "General", ("'%s' in the game's menu doesn't follow to a profile without a name"):format(name))
+    end
+    ns:UseProfile("Default")
+    eq(CHAT_WINDOWS[1].name, "Everything", "the profile keeps the one it could take")
 end)
 
 section("a tab renamed in the game's own menu", function()

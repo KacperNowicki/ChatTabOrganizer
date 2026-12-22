@@ -1962,6 +1962,7 @@ local function OnWindowRenamed(frame, name, doNotSave)
         -- "General" also comes from Reset Chat Windows.
         if P().tabs.main.name ~= "" and name ~= GENERAL then
             rename("main")
+            charDB.mainName = GetWindowName(id) -- so another profile can take it away again
         end
         return
     end
