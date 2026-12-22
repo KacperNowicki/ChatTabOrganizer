@@ -1145,6 +1145,22 @@ local function SyncFrame(frame, tab, joinedList, communityList, knownChannels)
     end
 end
 
+local function SyncMainName(main)
+    local shown = GetWindowName(MainFrame():GetID())
+    if main.name and main.name ~= "" then
+        if shown ~= main.name then
+            SafeCall(FCF_SetWindowName, MainFrame(), main.name)
+        end
+        charDB.mainName = main.name
+    elseif charDB.mainName then
+        -- Another profile named it. No name puts the game's own name back.
+        if shown == charDB.mainName then
+            SafeCall(FCF_SetWindowName, MainFrame(), "")
+        end
+        charDB.mainName = nil
+    end
+end
+
 -- Takes over the main tab exactly as it is now.
 local function AdoptMain(profile)
     local main = profile.tabs.main
@@ -1432,9 +1448,7 @@ function addon:Apply(verbose, light, reorder)
     end
 
     local main = profile.tabs.main
-    if main.name and main.name ~= "" and GetWindowName(MainFrame():GetID()) ~= main.name and FCF_SetWindowName then
-        SafeCall(FCF_SetWindowName, MainFrame(), main.name)
-    end
+    SyncMainName(main)
     SyncFrame(MainFrame(), main, joinedList, communityList, knownChannels)
 
     for _, key in ipairs(profile.tabOrder) do
