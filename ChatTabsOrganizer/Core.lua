@@ -846,9 +846,19 @@ local function EnsureChatFrame(key, tab, findOnly)
     return frame, created, duplicatesClosed
 end
 
--- Keeps the tabs docked in the configured order, after the reserved windows.
-local function OrderDock(frames)
-    if #frames == 0 or not FCF_DockFrame or not GENERAL_CHAT_DOCK then
+-- Keeps the docked tabs in the configured order, after the reserved windows.
+-- A window the player took out of the dock stays out: docking it loses its place and size.
+local function OrderDock(managedFrames)
+    if not FCF_DockFrame or not GENERAL_CHAT_DOCK then
+        return
+    end
+    local frames = {}
+    for _, frame in ipairs(managedFrames) do
+        if frame.isDocked then
+            frames[#frames + 1] = frame
+        end
+    end
+    if #frames == 0 then
         return
     end
 
@@ -876,7 +886,7 @@ local function OrderDock(frames)
 
     -- FCF_DockFrame ignores frames that are already docked, so undock first.
     for _, frame in ipairs(frames) do
-        if frame.isDocked and FCF_UnDockFrame then
+        if FCF_UnDockFrame then
             SafeCall(FCF_UnDockFrame, frame)
         end
         SafeCall(FCF_DockFrame, frame)

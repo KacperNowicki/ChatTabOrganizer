@@ -1,0 +1,125 @@
+-- Chat windows, channels and saved settings, without the settings window: logins, a second
+-- character, channels that come and go, fights.
+--   python -B tests\run.py test_core.lua
+
+local function check(cond, label, detail) return Check(label, cond and true or false, detail) end
+local function eq(got, want, label)
+    return check(got == want, label, ("got %s, wanted %s"):format(tostring(got), tostring(want)))
+end
+local function section(name, fn)
+    local ok, err = xpcall(fn, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
+    check(ok, "section: " .. name, err)
+end
+local function copy(v)
+    if type(v) ~= "table" then return v end
+    local out = {}
+    for k, x in pairs(v) do out[k] = copy(x) end
+    return out
+end
+
+---------------------------------------------------------------------------
+-- Characters. The game keeps chat windows and channels per character.
+---------------------------------------------------------------------------
+
+local ns
+local characters, current = {}, nil
+
+local function saveWindows()
+    local out = { dock = {}, selected = GENERAL_CHAT_DOCK.selected and GENERAL_CHAT_DOCK.selected.id }
+    for i, frame in ipairs(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES) do out.dock[i] = frame.id end
+    for id = 1, 10 do
+        local frame = _G["ChatFrame" .. id]
+        out[id] = { window = copy(CHAT_WINDOWS[id]), groups = copy(frame.messageTypeList), channels = copy(frame.channelList), place = copy(frame.place) }
+    end
+    return out
+end
+local function loadWindows(saved)
+    GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES = {}
+    for id = 1, 10 do
+        local frame, w = _G["ChatFrame" .. id], saved[id]
+        CHAT_WINDOWS[id] = copy(w.window)
+        frame.messageTypeList, frame.channelList, frame.place = copy(w.groups), copy(w.channels), copy(w.place)
+        frame.events, frame.isDocked = { CHAT_MSG_COMMUNITIES_CHANNEL = true }, nil
+        for _, group in ipairs(frame.messageTypeList) do
+            for _, event in ipairs(ChatTypeGroup[group]) do frame.events[event] = true end
+        end
+    end
+    for i, id in ipairs(saved.dock) do
+        GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES[i] = _G["ChatFrame" .. id]
+        _G["ChatFrame" .. id].isDocked = i
+    end
+    GENERAL_CHAT_DOCK.selected = nil -- the main window comes up first
+end
+local fresh = saveWindows()
+fresh[1].channels = { "General", "Trade", "LocalDefense" }
+
+local function joined(names)
+    CHANNELS = {}
+    for i, name in ipairs(names) do CHANNELS[i] = { i, name } end
+end
+-- Changes a new character's windows before it logs in for the first time.
+local function newCharacter(name, change, channels)
+    local windows = copy(fresh)
+    if change then change(windows) end
+    characters[name] = { windows = windows, channels = channels or { "General", "Trade", "LocalDefense" } }
+end
+local function logout()
+    if current then
+        Advance(5)
+        characters[current].windows, characters[current].db = saveWindows(), ChatTabsOrganizerCharDB
+        current = nil
+    end
+end
+local function login(name, wait)
+    logout()
+    UnhookAll()
+    ResetUI()
+    local who = characters[name]
+    current, PLAYER, ChatTabsOrganizerCharDB = name, name, who.db
+    loadWindows(who.windows)
+    joined(who.channels)
+    ns = LoadAddon(ADDON_DIR)
+    Fire("ADDON_LOADED", ADDON_NAME)
+    Fire("PLAYER_ENTERING_WORLD", true, false)
+    Advance(wait or 3)
+end
+-- Forgets everything the addon saved, for every character.
+local function wipeSettings()
+    logout()
+    ChatTabsOrganizerDB, ChatTabsOrganizerCharDB, characters = nil, nil, {}
+end
+
+local function windowNamed(name)
+    for id = 1, 10 do
+        if CHAT_WINDOWS[id].name == name and FCF_IsChatWindowIndexActive(id) then return _G["ChatFrame" .. id] end
+    end
+end
+local function openWindows()
+    local out = {}
+    for id = 1, 10 do
+        if FCF_IsChatWindowIndexActive(id) then out[#out + 1] = CHAT_WINDOWS[id].name end
+    end
+    return table.concat(out, ", ")
+end
+-- /join: the game shows a new channel in the main window right away.
+local function slashJoin(name)
+    CHANNELS[#CHANNELS + 1] = { #CHANNELS + 1, name }
+    ChatFrame1:AddChannel(name)
+    Fire("CHANNEL_UI_UPDATE")
+    Advance(3)
+end
+
+---------------------------------------------------------------------------
+
+section("a login that changes nothing", function()
+    wipeSettings()
+    newCharacter("Aa")
+    login("Aa")
+    local windows = openWindows()
+    logout()
+    DOCK_CHANGES = 0
+    login("Aa")
+    Advance(5)
+    eq(openWindows(), windows, "the same windows are open")
+    eq(DOCK_CHANGES, 0, "and the dock is left alone")
+end)
