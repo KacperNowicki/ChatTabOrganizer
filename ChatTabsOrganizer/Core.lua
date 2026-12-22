@@ -1279,10 +1279,13 @@ end
 function addon:KeepOwnChannels(newTabs)
     for _, joined in ipairs(self:GetJoinedChannels()) do
         if (joined.zoneID or 0) == 0 and not IsCommunityChannel(joined.name) then
-            for key, tab in pairs(P().tabs) do
-                if tab.enabled and FrameHas(self:GetTabFrame(key), "ContainsChannel", joined.name) then
-                    AddUnique(newTabs.main.channels, joined.name)
-                end
+            -- The windows, not the tabs: in combat those of an earlier reset are still open.
+            local shown = FrameHas(MainFrame(), "ContainsChannel", joined.name)
+            for key in pairs(charDB.owned) do
+                shown = shown or FrameHas(self:GetTabFrame(key), "ContainsChannel", joined.name)
+            end
+            if shown then
+                AddUnique(newTabs.main.channels, joined.name)
             end
         end
     end
@@ -1623,6 +1626,13 @@ function addon:ValidateTabName(key, name)
             return nil, "You already have a tab called " .. name .. "."
         end
     end
+    -- A window of the player's own with that name would be closed as a leftover of the tab.
+    local owned = key and key ~= "main" and GetOwnedFrame(key)
+    for _, frame in ipairs(owned and FindFramesByName(name) or {}) do
+        if frame ~= owned and not IsOwnedByOtherTab(frame, key) then
+            return nil, "Another chat window is called " .. name .. "."
+        end
+    end
     local combatLogName = GetWindowName(2)
     if Lower(name) == Lower(combatLogName ~= "" and combatLogName or (COMBAT_LOG or "Combat Log")) then
         return nil, "The Combat Log already uses that name."
@@ -1961,6 +1971,8 @@ local function OnWindowRenamed(frame, name, doNotSave)
         if P().tabs.main.name ~= "" and name ~= GENERAL then
             charDB.mainName = GetWindowName(id) -- so another profile can take it away again
             rename("main")
+        elseif addon.OnChannelsChanged then
+            addon:OnChannelsChanged() -- the name box shows the window's name
         end
         return
     end

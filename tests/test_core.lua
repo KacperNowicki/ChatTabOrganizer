@@ -353,6 +353,16 @@ section("the player's own channels after a reset", function()
         Fire("PLAYER_REGEN_ENABLED")
         after(" in a fight")
 
+        -- The second one finds the old windows still open, though their tabs are gone.
+        start()
+        COMBAT = true
+        ns:RestoreDefaultTabs()
+        ns:Apply(false, false, true)
+        reset()
+        COMBAT = false
+        Fire("PLAYER_REGEN_ENABLED")
+        after(" after another reset in the same fight")
+
         -- In an encounter the names of the player's channels can't be read.
         start()
         local list = GetChannelList
@@ -561,6 +571,31 @@ section("a name from the game's own menu that a tab can't have", function()
         login("Aa")
         eq(ns:GetTabName(case[1]), name, ("%s called '%s' keeps its name in the settings"):format(name, case[2]))
         eq(openWindows(), windows, "and gets it back at the next login, without another window")
+    end
+end)
+
+section("a tab can't take the name of a window of the player's own", function()
+    for _, way in ipairs({ "the game's own menu", "the settings" }) do
+        wipeSettings()
+        newCharacter("Aa")
+        login("Aa")
+        slashJoin("friends")
+        ns:SetTabChannel("main", "friends", false)
+        ns:Apply(false)
+        local mine = FCF_OpenNewWindow("Mine")
+        mine:AddChannel("friends")
+        local windows = openWindows()
+        if way == "the settings" then
+            local ok, err = ns:RenameTab("party", "mine")
+            check(not ok and err == "Another chat window is called mine.", way .. " say why", err)
+        else
+            FCF_SetWindowName(windowNamed("Party"), "Mine")
+        end
+        ns:Apply(false)
+        eq(ns:GetTabName("party"), "Party", way .. ": the tab keeps its name")
+        eq(openWindows(), windows, "both windows stay")
+        check(windowNamed("Mine"):ContainsChannel("friends"), "with the player's channel")
+        check(ns:RenameTab("party", "Group") and ns:RenameTab("party", "Party"), "other names are fine")
     end
 end)
 

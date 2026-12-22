@@ -309,6 +309,15 @@ section("a tab renamed in the game while its settings are open", function()
     eq(ns:GetTabFrame("party"), frame, "and the window is still this tab's")
     FCF_SetWindowName(frame, party)
     eq(ns:GetTabFrame("party"), frame, "also after another name")
+
+    SimClick(tabButton("main"))
+    local box = find(window, function(f) return f.placeholder and f.placeholder:GetText() == "Tab name" end, "name box")
+    local main, saved = CHAT_WINDOWS[1].name, ns:GetTab("main").name
+    ns:GetTab("main").name = ""
+    FCF_SetWindowName(ChatFrame1, "Chatter")
+    eq(box:GetText(), "Chatter", "the main tab's name box follows too")
+    ns:GetTab("main").name = saved
+    FCF_SetWindowName(ChatFrame1, main)
 end)
 
 section("a long name that is taken", function()
