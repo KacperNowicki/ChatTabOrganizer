@@ -159,6 +159,7 @@ Kit.Build()
 
 local fonts = {}
 Kit.FONTS = fonts
+local foreign -- on Korean and Chinese clients: the letters of the other script
 
 local function Locale()
     return GetLocale and GetLocale() or "enUS"
@@ -167,6 +168,9 @@ end
 function Kit.BuildFonts()
     local locale = Locale()
     local cjk = locale == "koKR" or locale == "zhCN" or locale == "zhTW"
+    -- There the kit already uses the client's own font. In UTF-8, Chinese letters start with a byte
+    -- from 228 to 233 and Korean ones with 234 to 237.
+    foreign = cjk and (locale == "koKR" and "[\228-\233]" or "[\234-\237]") or nil
     local standard = rawget(_G, "STANDARD_TEXT_FONT") or "Fonts\\FRIZQT__.TTF"
     for role, spec in pairs(Kit.TYPE) do
         local face, size, tone = spec[1], spec[2], spec[3]
@@ -223,7 +227,7 @@ end
 local BEYOND_BUNDLED = "[" .. string.char(212) .. "-" .. string.char(225) .. string.char(227) .. "-" .. string.char(244) .. "]"
 
 function Kit.NeedsGameFont(text)
-    return type(text) == "string" and string.find(text, BEYOND_BUNDLED) ~= nil
+    return type(text) == "string" and string.find(text, foreign or BEYOND_BUNDLED) ~= nil
 end
 
 -- In encounters the game hands out secret values: they can be shown, but not compared or searched.
@@ -275,6 +279,23 @@ end
 
 local Shape = {}
 Shape.__index = Shape
+local insetShapes = {}
+
+-- One physical pixel in the units of a frame.
+local function Pixel(frame)
+    local height
+    if GetPhysicalScreenSize then
+        height = select(2, GetPhysicalScreenSize())
+    end
+    return 768 / ((height and height > 0) and height or 1080) / frame:GetEffectiveScale()
+end
+
+-- The game draws edges on whole pixels. So a border is a whole number of them (at least one), or
+-- some sides come out thicker than others, or not at all.
+local function WholePixels(size, frame)
+    local pixel = Pixel(frame)
+    return math.max(1, math.floor(size / pixel + 0.501)) * pixel
+end
 
 local CORNER_COORDS = {
     { 0, 0.5, 0, 0.5 },
@@ -284,7 +305,12 @@ local CORNER_COORDS = {
 }
 
 function Kit.Shape(owner, layer, sublevel, inset, radius, squareBottom)
-    local shape = setmetatable({ owner = owner, inset = inset or 0, squareBottom = squareBottom, textures = {} }, Shape)
+    local shape = setmetatable({ owner = owner, inset = 0, squareBottom = squareBottom, textures = {} }, Shape)
+    if inset and inset > 0 then
+        shape.border = inset
+        shape.inset = WholePixels(inset, owner)
+        insetShapes[#insetShapes + 1] = shape
+    end
     shape.corners = {}
     for index = 1, 4 do
         local corner = owner:CreateTexture(nil, layer or "BACKGROUND", nil, sublevel or 0)
@@ -307,6 +333,9 @@ end
 function Shape:SetRadius(radius)
     local owner, inset, r = self.owner, self.inset, radius
     self.radius = r
+    if self.shown == false then
+        return -- SetShown lays it out
+    end
     local tl, tr, bl, br = unpack(self.corners)
     local top, middle, bottom = unpack(self.rects)
     for _, texture in ipairs(self.textures) do
@@ -449,21 +478,24 @@ function Kit.Icon(parent, name, size, tone, layer)
     return icon
 end
 
--- A line one physical pixel thick. Kit.SizeDividers() puts them right after a scale change.
+-- A line one physical pixel thick. Kit.SizeDividers() puts these and the borders right after a scale change.
 local dividers = setmetatable({}, { __mode = "k" })
 
 local function SizeDivider(line)
-    local height
-    if GetPhysicalScreenSize then
-        height = select(2, GetPhysicalScreenSize())
-    end
-    local thickness = 768 / ((height and height > 0) and height or 1080) / line:GetParent():GetEffectiveScale()
+    local thickness = Pixel(line:GetParent())
     if line.vertical then line:SetWidth(thickness) else line:SetHeight(thickness) end
 end
 
 function Kit.SizeDividers()
     for line in pairs(dividers) do
         SizeDivider(line)
+    end
+    for _, shape in ipairs(insetShapes) do
+        local inset = WholePixels(shape.border, shape.owner)
+        if math.abs(inset - shape.inset) > 0.0001 then
+            shape.inset = inset
+            shape:SetRadius(shape.radius)
+        end
     end
 end
 

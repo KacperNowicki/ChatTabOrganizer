@@ -280,10 +280,16 @@ local function setHover(target)
     if target and Mouse.over == target and (not target._disabled or target._motionOff) then run(target, "OnEnter", true) end
 end
 
+-- Children first, then the frame itself, as the client does. A hidden edit box loses the keyboard after its OnHide.
+local focused
 local function notify(o, script)
-    run(o, script)
-    for _, c in ipairs(o._children) do
+    for _, c in ipairs({ unpack(o._children) }) do
         if c._shown then notify(c, script) end
+    end
+    run(o, script)
+    if script == "OnHide" and focused == o then
+        focused = nil
+        run(o, "OnEditFocusLost")
     end
 end
 local function setShown(o, shown)
@@ -439,6 +445,8 @@ function Region:IsMouseOver()
     local l, b, w, h = resolve(self)
     return l ~= nil and Mouse.x >= l and Mouse.x < l + w and Mouse.y >= b and Mouse.y < b + h
 end
+-- True only for the frame that has the mouse: not for one under a dialog.
+function Region:IsMouseMotionFocus() self_(self); return Mouse.over == self end
 
 local function newObj(kind, parent)
     local o = { _kind = kind, _parent = parent, _shown = true, _points = {} }
@@ -699,6 +707,14 @@ function Frame:SetParent(parent)
     self_(self)
     if parent ~= nil and not isFrame(parent) then error("SetParent needs a frame", 2) end
     if parent == self._parent then return end
+    -- A visible frame is hidden first and shown again under the new parent, with both scripts.
+    local wasVisible = visible(self)
+    if wasVisible then
+        notify(self, "OnHide")
+        local over = Mouse.over
+        while over and over ~= self do over = over._parent end
+        if over then setHover(nil) end
+    end
     if self._parent then
         for i, c in ipairs(self._parent._children) do
             if c == self then table.remove(self._parent._children, i); break end
@@ -706,6 +722,8 @@ function Frame:SetParent(parent)
     end
     self._parent = parent
     if parent then parent._children[#parent._children + 1] = self end
+    self._strata, self._level = nil, nil -- the new parent's strata, one level above it
+    if wasVisible and visible(self) then notify(self, "OnShow") end
 end
 local function placeMoving()
     local f = moving.frame
@@ -851,7 +869,6 @@ function Tooltip:Hide() self_(self); self._owner = nil; setShown(self, false) en
 
 -- Edit boxes: text, focus and the scripts the kit uses. Only one box has the focus at a time.
 local EditBox = class("EditBox", Frame)
-local focused
 function EditBox:SetAutoFocus(on) self_(self, "EditBox"); flag(on, "SetAutoFocus") end
 EditBox.SetFontObject = function(self, font)
     self_(self, "EditBox")
@@ -894,6 +911,7 @@ function EditBox:ClearFocus()
     run(self, "OnEditFocusLost")
 end
 function EditBox:HighlightText() self_(self, "EditBox") end
+function GetCurrentKeyBoardFocus() return focused end
 function EditBox:SetCursorPosition(n) self_(self, "EditBox"); num(n, "SetCursorPosition") end
 -- Typing: as the player would, with OnTextChanged's userInput flag set.
 function SimType(box, text)
@@ -1077,14 +1095,21 @@ local function aim(frame, fx, fy, what)
 end
 function SimHover(frame, fx, fy) aim(frame, fx, fy, "SimHover") end
 
+-- The mouse button goes down. The game's own code then takes the keyboard from a box when the left button
+-- is pressed anywhere else (ClearCurrentKeyboardFocus in Blizzard_Game\Mainline\EventImplementation.lua).
+local function press(button)
+    Mouse.down[button] = true
+    Fire("GLOBAL_MOUSE_DOWN", button)
+    if button == "LeftButton" and focused and focused ~= Mouse.over then focused:ClearFocus() end
+end
+
 -- A full click. Returns false when the button is disabled.
 function SimClick(frame, button, fx, fy)
     button = button or "LeftButton"
     if not MOUSE_BUTTONS[button] then error("SimClick: bad button " .. tostring(button), 2) end
     aim(frame, fx, fy, "SimClick")
     if frame._disabled then return false end
-    Mouse.down[button] = true
-    Fire("GLOBAL_MOUSE_DOWN", button)
+    press(button)
     if visible(frame) then run(frame, "OnMouseDown", button) end
     Mouse.down[button] = nil
     Fire("GLOBAL_MOUSE_UP", button)
@@ -1104,7 +1129,8 @@ function SimClickAt(x, y, button)
         local l, b, w, h = resolve(target)
         return SimClick(target, button, (x - l) / w, (y - b) / h)
     end
-    Fire("GLOBAL_MOUSE_DOWN", button or "LeftButton")
+    press(button or "LeftButton")
+    Mouse.down[button or "LeftButton"] = nil
     Fire("GLOBAL_MOUSE_UP", button or "LeftButton")
 end
 
@@ -1126,8 +1152,7 @@ function SimDrag(frame, dx, dy, steps, fx, fy)
     aim(frame, fx, fy, "SimDrag")
     steps = steps or 4
     local button = "LeftButton"
-    Mouse.down[button] = true
-    Fire("GLOBAL_MOUSE_DOWN", button)
+    press(button)
     run(frame, "OnMouseDown", button)
     local dragging = frame._drag and frame._drag[button]
     if dragging then run(frame, "OnDragStart", button) end
@@ -1148,7 +1173,7 @@ end
 function SimSlide(slider, value)
     aim(slider, nil, nil, "SimSlide")
     if slider._kind ~= "Slider" then error("SimSlide needs a slider", 2) end
-    Mouse.down.LeftButton = true
+    press("LeftButton")
     run(slider, "OnMouseDown", "LeftButton")
     local step = slider._step or 1
     slide(slider, math.floor(value / step + 0.5) * step, true)
@@ -1156,9 +1181,14 @@ function SimSlide(slider, value)
     run(slider, "OnMouseUp", "LeftButton", true)
 end
 
--- The Escape key: closes the windows listed in UISpecialFrames. Returns true if any closed.
+-- The Escape key: the box with the keyboard gets it; without one it closes the windows listed in
+-- UISpecialFrames. Returns true if any closed.
 function SimEscape()
     local closed = false
+    if focused and focused._scripts.OnEscapePressed then
+        run(focused, "OnEscapePressed")
+        return false
+    end
     for _, name in pairs(UISpecialFrames) do -- the live list, as CloseSpecialWindows does
         local frame = _G[name]
         if isFrame(frame) and frame:IsShown() then frame:Hide(); closed = true end
@@ -1183,7 +1213,7 @@ function ResetUI()
     wipe(UISpecialFrames); wipe(SlashCmdList); wipe(StaticPopupDialogs)
     GameTooltip:Hide(); SettingsPanel:Hide()
     Mouse.x, Mouse.y, Mouse.down, Mouse.over = 0, 0, {}, nil
-    moving = nil
+    moving, focused = nil, nil
 end
 
 -- Character and money

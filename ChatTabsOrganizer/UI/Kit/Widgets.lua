@@ -37,7 +37,21 @@ local function Attach(frame)
     else
         frame:SetScale(1)
     end
+    Kit.SizeDividers() -- each time: the resolution can change while the scale stays the same
     return parent
+end
+
+-- A box of ours that has the keyboard would get the typing and the first Esc under a menu or dialog.
+local function ReleaseKeyboard()
+    local get = rawget(_G, "GetCurrentKeyBoardFocus")
+    local box = get and get()
+    local frame = box
+    while frame and frame ~= Kit.root do
+        frame = frame:GetParent()
+    end
+    if frame then
+        box:ClearFocus()
+    end
 end
 
 -- A disabled control still shows its tooltip (it says why), and OnLeave still comes.
@@ -47,10 +61,10 @@ local function KeepMotion(button)
     end
 end
 
--- For a repaint in between. OnLeave must paint the rest state without asking: when a dialog
--- covers the button, the cursor is still inside it.
+-- For a repaint in between. Not IsMouseOver: that is also true when a dialog or menu covers the
+-- button, and then no OnLeave comes to paint it back.
 local function Hovered(button)
-    return button:IsEnabled() and button:IsMouseOver()
+    return button:IsEnabled() and button:IsMouseMotionFocus()
 end
 
 -- Sets a text and returns its width, at most max. A longer text is cut off with dots.
@@ -245,6 +259,13 @@ function Kit.Button(parent, text, opts)
         self.pressed = false
         PaintButton(self, Hovered(self) and "hover" or "rest")
         LayoutButton(self)
+    end)
+    button:SetScript("OnHide", function(self)
+        if self.pressed then -- hidden while held down: no OnMouseUp comes
+            self.pressed = false
+            PaintButton(self, "rest")
+            LayoutButton(self)
+        end
     end)
     button:SetScript("OnDisable", function(self)
         self.pressed = false
@@ -612,6 +633,7 @@ end
 ---------------------------------------------------------------------------
 
 local escapeStack, escapeNames = {}, {}
+local MENU_NAME, DIALOG_NAME = addonName .. "KitMenu", addonName .. "KitDialog"
 
 -- The game walks this list on Esc while our OnHide changes it. So each addon keeps one place in
 -- it and only swaps the name there: the next layer is never reached by the same Esc. The last
@@ -639,11 +661,18 @@ function Kit.PopEscape(name)
     SyncSpecialFrames()
 end
 
--- name: the global name of a frame that Esc should hide.
+-- name: the global name of a frame that Esc should hide. A window that opens while a menu or dialog
+-- is on the screen goes under it.
 function Kit.PushEscape(name)
     escapeNames[name] = true
     Kit.PopEscape(name)
-    escapeStack[#escapeStack + 1] = name
+    local at = #escapeStack + 1
+    if name ~= MENU_NAME and name ~= DIALOG_NAME then
+        while at > 1 and (escapeStack[at - 1] == MENU_NAME or escapeStack[at - 1] == DIALOG_NAME) do
+            at = at - 1
+        end
+    end
+    table.insert(escapeStack, at, name)
     SyncSpecialFrames()
 end
 
@@ -652,7 +681,6 @@ end
 ---------------------------------------------------------------------------
 
 local menu
-local MENU_NAME = addonName .. "KitMenu"
 local MENU_PAD = S.xs
 local MENU_MAX_WIDTH = 320
 local MENU_SLIDE = S.md -- it opens by dropping this far into place
@@ -697,6 +725,7 @@ local function EnsureMenu()
     pcall(menu.RegisterEvent, menu, "GLOBAL_MOUSE_DOWN")
     menu:SetScript("OnEvent", function(self)
         if self:IsShown() and not self:IsMouseOver() and not (self.anchor and self.anchor:IsMouseOver()) then
+            self.clickedAway = GetTime()
             self:Hide()
         end
     end)
@@ -759,6 +788,7 @@ function Kit.ShowMenu(anchor, items, minWidth, onClose, maxRows)
     if #items == 0 then
         return
     end
+    ReleaseKeyboard()
     Attach(menu)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu.anchor = anchor
@@ -910,7 +940,12 @@ function Kit.Dropdown(parent, width, getText, getItems, maxRows)
 
     button:SetScript("OnEnter", function() hover = true; paint() end)
     button:SetScript("OnLeave", function() hover = false; paint() end)
-    button:SetScript("OnHide", function() hover = false; paint() end)
+    local function closeMenu()
+        if button.open then
+            Kit.HideMenu()
+        end
+    end
+    button:SetScript("OnHide", function() hover = false; closeMenu(); paint() end)
     button:SetScript("OnClick", function(self)
         if Kit.IsMenuOpenFor(self) then
             Kit.HideMenu()
@@ -929,7 +964,7 @@ function Kit.Dropdown(parent, width, getText, getItems, maxRows)
             paint()
         end, maxRows)
     end)
-    button:SetScript("OnDisable", function(self) self:SetAlpha(0.4); paint() end)
+    button:SetScript("OnDisable", function(self) self:SetAlpha(0.4); closeMenu(); paint() end)
     button:SetScript("OnEnable", function(self) self:SetAlpha(1); paint() end)
     button:Refresh()
     return button
@@ -989,7 +1024,7 @@ function Kit.Segmented(parent, options, onChange)
         for _, button in ipairs(self.buttons) do
             local selected = button.value == value
             button.bg:SetShown(selected)
-            Kit.SetTone(button.label, selected and "onAccent" or "text2")
+            Kit.SetTone(button.label, selected and "onAccent" or (Hovered(button) and "text1" or "text2"))
         end
     end
     return holder
@@ -1056,7 +1091,7 @@ function Kit.Chip(parent)
         else
             self.count:Hide()
         end
-        PaintChip(self, self:IsMouseOver())
+        PaintChip(self, Hovered(self))
         self:SetWidth(math.min(CHIP_MAX, Kit.Snap(x + S.md)))
     end
 
@@ -1132,7 +1167,6 @@ end
 ---------------------------------------------------------------------------
 
 local dialog
-local DIALOG_NAME = addonName .. "KitDialog"
 local DIALOG_PAD = Kit.WINDOW.pad
 
 local function DialogClosed()
@@ -1154,9 +1188,8 @@ local function EnsureDialog()
     dialog:EnableMouseWheel(true) -- or the wheel scrolls what is under it
     dialog:SetScript("OnMouseWheel", function() end)
     dialog:Hide()
-    local dim = dialog:CreateTexture(nil, "BACKGROUND")
-    dim:SetAllPoints()
-    dim:SetColorTexture(C.scrim[1], C.scrim[2], C.scrim[3], C.scrim[4])
+    dialog.dim = Kit.Shape(dialog, "BACKGROUND")
+    dialog.dim:SetColor(C.scrim)
 
     local box = CreateFrame("Frame", nil, dialog)
     box:SetPoint("CENTER")
@@ -1178,9 +1211,15 @@ local function EnsureDialog()
     box.cancel:SetScript("OnClick", function() dialog:Hide() end)
 
     dialog:SetScript("OnMouseDown", function(self)
-        if not self.box:IsMouseOver() then
-            self:Hide()
+        if self.box:IsMouseOver() then
+            return
         end
+        -- A click that closes a menu closes only the menu, whether its event came before this or not.
+        if menu and (menu.isOpen or menu.clickedAway == GetTime()) then
+            Kit.HideMenu()
+            return
+        end
+        self:Hide()
     end)
     dialog:SetScript("OnHide", DialogClosed)
     return dialog
@@ -1191,10 +1230,12 @@ end
 function Kit.ShowDialog(opts)
     EnsureDialog()
     Kit.HideMenu()
+    ReleaseKeyboard()
+    local parent = Attach(dialog) -- a new parent hides an open dialog first, which clears its opts
     dialog.opts = opts
-    local parent = Attach(dialog)
     dialog:ClearAllPoints()
     dialog:SetAllPoints(parent)
+    dialog.dim:SetRadius(parent == UIParent and 0 or R.lg) -- follows the window's round corners
     local box = dialog.box
     local width = opts.width or 384
     box:SetWidth(width)
@@ -1263,6 +1304,8 @@ function Kit.Prompt(title, placeholder, default, action, validate, onAccept)
         promptContent.input:SetPoint("TOPRIGHT")
         promptContent.error = Kit.Text(promptContent, "small", "dangerText")
         promptContent.error:SetPoint("TOPLEFT", promptContent.input, "BOTTOMLEFT", 0, -S.xs)
+        promptContent.error:SetPoint("TOPRIGHT", promptContent.input, "BOTTOMRIGHT", 0, -S.xs)
+        promptContent.error:SetWordWrap(true) -- two lines fit above the buttons
     end
     local input = promptContent.input
     input.placeholder:SetText(placeholder or "")
@@ -1274,7 +1317,7 @@ function Kit.Prompt(title, placeholder, default, action, validate, onAccept)
         local value, err = validate(input:GetText())
         if not value then
             input:SetError(true)
-            promptContent.error:SetText(err or "")
+            Kit.SetText(promptContent.error, err) -- it may repeat the name that was typed
             return false
         end
         onAccept(value)
@@ -1331,12 +1374,12 @@ function Kit.Scroll(parent)
     thumbLine:SetColorTexture(1, 1, 1, 0.22)
 
     local thumbHeight = 32
-    local dragging
+    local dragging, hover
 
     local function paintThumb()
         if dragging then
             thumbLine:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.9)
-        elseif thumb:IsMouseOver() then
+        elseif hover then
             thumbLine:SetColorTexture(1, 1, 1, 0.44)
         else
             thumbLine:SetColorTexture(1, 1, 1, 0.22)
@@ -1396,8 +1439,8 @@ function Kit.Scroll(parent)
         self:SetScript("OnUpdate", nil)
         paintThumb()
     end)
-    thumb:SetScript("OnEnter", paintThumb)
-    thumb:SetScript("OnLeave", paintThumb)
+    thumb:SetScript("OnEnter", function() hover = true; paintThumb() end)
+    thumb:SetScript("OnLeave", function() hover = false; paintThumb() end)
 
     -- Clicking the track centres the thumb on the click.
     track:SetScript("OnMouseDown", function()
