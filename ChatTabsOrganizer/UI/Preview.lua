@@ -569,6 +569,7 @@ function UI.BuildPreview(parent)
             Kit.HideTip()
         end)
         button:SetScript("OnMouseDown", function(self, mouseButton)
+            self.dragged = nil -- let go beside the tab, the last drag had no OnClick
             if mouseButton == "LeftButton" and self.kind == "tab" then
                 drag = { key = self.key, button = self, startX = CursorX() }
                 strip:SetScript("OnUpdate", UpdateDrag)
