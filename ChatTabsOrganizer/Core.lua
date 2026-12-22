@@ -1955,21 +1955,22 @@ local function OnWindowRenamed(frame, name, doNotSave)
                 addon:OnChannelsChanged() -- redraws the settings window
             end
         end
-        return validName
     end
     if frame == MainFrame() then
         -- "General" also comes from Reset Chat Windows.
         if P().tabs.main.name ~= "" and name ~= GENERAL then
-            rename("main")
             charDB.mainName = GetWindowName(id) -- so another profile can take it away again
+            rename("main")
         end
         return
     end
     for key, owned in pairs(charDB.owned) do
         if type(owned) == "table" and owned.id == id then
             if IsWindowActive(id) then
-                -- A name the tab can't have: the window stays the tab's, and the next update puts its name back.
-                owned.name = rename(key) or GetWindowName(id)
+                -- Before the redraw, which looks for the window by its name. The next update takes a
+                -- name away that the tab can't have.
+                owned.name = GetWindowName(id)
+                rename(key)
             else
                 charDB.owned[key] = nil -- closed, and the game now opens another window in its place
             end
