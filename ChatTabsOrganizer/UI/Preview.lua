@@ -418,6 +418,10 @@ function UI.BuildPreview(parent)
     end
 
     local function PlusMenu(button)
+        if Kit.IsMenuOpenFor(button) then
+            Kit.HideMenu()
+            return
+        end
         local items = {
             { text = "Empty Tab", note = "pick everything yourself", func = function() preview:CreateTab(nil) end },
             { separator = true },
