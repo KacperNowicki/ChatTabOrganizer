@@ -65,6 +65,19 @@ local function Place(region, parent, x, y)
     region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
 end
 
+-- An error under a field: it repeats a name, so it can be two lines long.
+local function ErrorText(parent)
+    local text = Kit.Text(parent, "small", "dangerText")
+    text:SetWidth(CONTENT_WIDTH)
+    text:SetWordWrap(true)
+    return text
+end
+
+-- From the field to what comes next. One line fits without a new layout.
+local function ErrorRoom(text)
+    return math.max(S.xxl, Kit.Snap(S.xs + text:GetStringHeight()))
+end
+
 -- Two-column setting row: label (and description) left, control right, a line under it.
 local function Row(parent, label, description)
     local row = CreateFrame("Frame", nil, parent)
@@ -139,10 +152,20 @@ local function BuildTabPane(pane)
         UI.Changed({ reorder = true })
     end)
     Kit.AttachTip(showToggle, "Off closes this tab and keeps its settings.")
-    local nameError = Kit.Text(content, "small", "dangerText")
+    local nameError = ErrorText(content)
     local badge = Badge(content)
     local stateText = Kit.Text(content, "small", "text2")
     stateText:SetWordWrap(true)
+
+    -- err: nil takes the error away. When it gets or loses a second line, the rest moves.
+    local function ShowError(box, text, err)
+        local room = ErrorRoom(text)
+        Kit.SetText(text, err)
+        box:SetError(err ~= nil)
+        if ErrorRoom(text) ~= room then
+            pane:Refresh(true)
+        end
+    end
 
     -- A right click elsewhere leaves the box focused, so it keeps the tab it was filled for.
     local function CommitName(self)
@@ -152,19 +175,14 @@ local function BuildTabPane(pane)
         end
         local current = addon:GetTabName(key)
         if self:GetText() == current then
-            nameError:SetText("")
-            self:SetError(false)
+            ShowError(self, nameError, nil)
             return
         end
         local ok, err = addon:RenameTab(key, self:GetText())
+        ShowError(self, nameError, err)
         if ok then
-            nameError:SetText("")
-            self:SetError(false)
             UI.Changed()
             UI.SetStatus("Renamed to " .. addon:GetTabName(key) .. ".")
-        else
-            nameError:SetText(err)
-            self:SetError(true)
         end
     end
     nameInput:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -251,7 +269,7 @@ local function BuildTabPane(pane)
 
     local addInput = Kit.Input(content, CONTENT_WIDTH - 84, { placeholder = "Add a channel" })
     local addButton = Kit.Button(content, "Add", { size = "md", width = 76 })
-    local addError = Kit.Text(content, "small", "dangerText")
+    local addError = ErrorText(content)
     local hint = Kit.Text(content, "small", "text3")
     hint:SetText("Trade also matches Trade - City.")
 
@@ -259,13 +277,11 @@ local function BuildTabPane(pane)
         local key = UI.state.sel
         local name = addon.Trim(addInput:GetText())
         if name == "" then
-            addError:SetText("Type a channel name first.")
-            addInput:SetError(true)
+            ShowError(addInput, addError, "Type a channel name first.")
             return
         end
         if addon:TabHasChannel(key, name) then
-            addError:SetText(name .. " is already on this tab.")
-            addInput:SetError(true)
+            ShowError(addInput, addError, name .. " is already on this tab.")
             return
         end
         addon:SetTabChannel(key, name, true)
@@ -276,8 +292,7 @@ local function BuildTabPane(pane)
     addInput:SetScript("OnEnterPressed", AddChannel)
     addInput:HookScript("OnTextChanged", function(self)
         if self.hasError then
-            addError:SetText("")
-            self:SetError(false)
+            ShowError(self, addError, nil)
         end
     end)
     addButton:SetScript("OnClick", AddChannel)
@@ -335,7 +350,8 @@ local function BuildTabPane(pane)
         UI.ConfirmDeleteTab(UI.state.sel)
     end)
 
-    function pane:Refresh()
+    -- keepName: only the layout. The name box still shows what the player typed.
+    function pane:Refresh(keepName)
         local key = UI.state.sel
         local isCombat = key == "combat"
         if nameInput:HasFocus() and nameInput.tab ~= addon:GetTab(key) then
@@ -373,7 +389,7 @@ local function BuildTabPane(pane)
         local y = PAD
 
         Place(nameInput, content, x, y)
-        if not nameInput:HasFocus() then
+        if not nameInput:HasFocus() and not keepName then
             nameInput.key, nameInput.tab = key, tab
             nameInput:SetText(addon:GetTabName(key))
             nameInput:SetCursorPosition(0)
@@ -394,7 +410,7 @@ local function BuildTabPane(pane)
         end
         y = y + H.lg
         Place(nameError, content, x, y + S.xs)
-        y = y + S.xxl -- an error can appear without a new layout
+        y = y + ErrorRoom(nameError)
 
         Place(badge, content, x, y)
         if isMain then
@@ -532,7 +548,7 @@ local function BuildTabPane(pane)
         addButton:SetPoint("LEFT", addInput, "RIGHT", S.sm, 0)
         y = y + H.md
         Place(addError, content, x, y + S.xs)
-        y = y + S.xxl
+        y = y + ErrorRoom(addError)
         Place(hint, content, x, y)
         y = y + S.lg
 

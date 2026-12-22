@@ -300,6 +300,52 @@ section("a name typed without Enter", function()
     eq(CHAT_WINDOWS[2].name, combat, "which keeps its name")
 end)
 
+section("a long name that is taken", function()
+    pane("tab")
+    SimClick(tabButton("guild"))
+    local box = find(window, function(f) return f.placeholder and f.placeholder:GetText() == "Tab name" end, "name box")
+    local top = textRegion("DEFAULT TAB"):GetTop()
+    local party, right = ns:GetTabName("party"), box:GetLeft() + 352
+    -- As long as a name can be, and Korean, which the kit's own font doesn't have.
+    for _, name in ipairs({ ("W"):rep(30), ("\234\184\184"):rep(10) }) do
+        ns:RenameTab("party", name)
+        UI.Changed()
+        SimType(box, name)
+        SimEnter(box)
+        local text = "You already have a tab called " .. name .. "."
+        local err = textRegion(text)
+        check(box.hasError and box:GetText() == name, "the box keeps what was typed")
+        check(err:GetLeft() + err:GetWidth() <= right and err:GetWidth() > 0, "the error fits the pane", err:GetWidth())
+        apart(text, "DEFAULT TAB")
+        eq((err:GetFont()):find("Kit") ~= nil, not Kit.NeedsGameFont(name), "in a font that has the letters")
+        SimType(box, ns:GetTabName("guild"))
+        SimEnter(box)
+        check(not box.hasError, "its own name again takes the error away")
+        eq(textRegion("DEFAULT TAB"):GetTop(), top, "and the room it took")
+    end
+    SimType(box, party)
+    SimEnter(box)
+    eq(ns:GetTabName("guild"), party, "a free name is taken")
+    ns:RenameTab("guild", "Guild")
+    ns:RenameTab("party", party)
+
+    local channel = "MyGuildFriendsAndTheirFriendsToo"
+    ns:SetTabChannel("guild", channel, true)
+    UI.Changed()
+    local add = find(window, function(f) return f.placeholder and f.placeholder:GetText() == "Add a channel" end, "channel box")
+    reveal(add)
+    SimType(add, channel)
+    SimEnter(add)
+    local text = channel .. " is already on this tab."
+    check(textRegion(text):GetWidth() <= 352, "the error for a channel fits as well", textRegion(text):GetWidth())
+    apart(text, "Trade also matches Trade - City.")
+    SimType(add, "")
+    check(add:HasFocus() and not add.hasError, "typing takes it away")
+    add:ClearFocus()
+    ns:SetTabChannel("guild", channel, false)
+    UI.Changed()
+end)
+
 section("the strip", function()
     UI.Select("main")
     for _, button in ipairs({ tabButton("main"), tabButton("combat"), tabButton("plus"), tabButton("guild") }) do
