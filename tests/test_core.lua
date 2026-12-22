@@ -266,6 +266,27 @@ section("a channel the player joins in the game", function()
     check(not ChatFrame1:ContainsChannel("officers"), "and leaves the main window")
 end)
 
+section("a private channel in a window of the player's own that a tab takes over", function()
+    local function own(name)
+        return function(windows)
+            windows[4].window.name, windows[4].window.shown = name, true
+            windows[4].groups, windows[4].channels = { "GUILD" }, { "raidnight" }
+        end, { "General", "raidnight" }
+    end
+    wipeSettings()
+    newCharacter("Aa", own("guild"))
+    login("Aa")
+    check(windowNamed("Guild"):ContainsChannel("raidnight"), "stays in the Guild tab")
+    check(not ChatFrame1:ContainsChannel("raidnight"), "only there")
+    wipeSettings()
+    newCharacter("Aa", own("Loot"))
+    login("Aa")
+    check(windowNamed("Loot"):ContainsChannel("raidnight"), "a tab that is off leaves the window alone")
+    ns:SetTabEnabled("loot", true)
+    ns:Apply(false)
+    check(windowNamed("Loot"):ContainsChannel("raidnight"), "and keeps the channel once it is on")
+end)
+
 section("a joined channel whose name starts like one of the game's", function()
     wipeSettings()
     newCharacter("Aa", nil, { "General", "LocalDefense" })

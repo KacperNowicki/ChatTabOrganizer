@@ -1240,15 +1240,17 @@ local function AdoptNewChannels(profile, joinedList, someHidden)
         local lowered = Lower(joined.name)
         now[lowered] = true
         if (joined.zoneID or 0) == 0 and not known[lowered] then
-            known[lowered] = true
             local shown = #addon:TabsShowing("channel", joined, nil, joinedList) > 0
                 or (IsCommunityChannel(joined.name) and #addon:TabsShowing("communities") > 0)
             for key, tab in pairs(shown and {} or profile.tabs) do
-                if tab.enabled and FrameHas(addon:GetTabFrame(key), "ContainsChannel", joined.name) then
+                -- Also a window of the player's own that this tab is about to take over.
+                local frame = key == "main" and MainFrame() or tab.enabled and EnsureChatFrame(key, tab, true)
+                if FrameHas(frame, "ContainsChannel", joined.name) then
                     AddUnique(tab.channels, joined.name)
-                    adopted = true
+                    shown, adopted = true, true
                 end
             end
+            known[lowered] = shown or nil
         end
     end
     if someHidden then
