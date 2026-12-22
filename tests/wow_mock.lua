@@ -1388,6 +1388,7 @@ ChatTypeGroup.COLLECTED_APPEARANCE = { "CHAT_MSG_COLLECTED_APPEARANCE" }
 ChatTypeInfo.COLLECTED_APPEARANCE = { r = 1, g = 1, b = 0 }
 COMBAT_LOG, VOICE, GENERAL, SAY = "Combat Log", "Text to Speech", "General", "Say"
 Constants = { ChatFrameConstants = { MaxChatWindows = 10 } }
+CHAT_FRAME_DEFAULT_FONT_SIZE = 18
 
 local function set(list, value, on)
     for i, v in ipairs(list) do

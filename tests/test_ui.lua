@@ -521,6 +521,30 @@ section("appearance", function()
     eq(ns:GetProfile().appearance.background.alpha, 0.6, "the opacity slider")
     SimClick(button("Reset Appearance"))
     eq(ns:GetProfile().appearance.fontKey, "default", "Reset Appearance")
+
+    -- Without the addon's look the preview takes the window's own. The game saves size 0 for
+    -- a window whose size was never changed.
+    local messages = find(window, function(f) return f._kind == "ScrollingMessageFrame" end, "the preview's chat")
+    local function previewSize() UI.Refresh(); return (select(2, messages:GetFont())) end
+    ns:GetProfile().appearance.enabled = false
+    CHAT_WINDOWS[1].size = CHAT_FRAME_DEFAULT_FONT_SIZE
+    local wanted = previewSize()
+    CHAT_WINDOWS[1].size = 0
+    eq(previewSize(), wanted, "an untouched font size is the game's default in the preview")
+    ns:GetProfile().appearance.enabled = true
+    UI.Changed()
+end)
+
+section("the count of chat windows", function()
+    local reserved, used, total = ns:GetWindowUsage()
+    eq(plain(window.meterText:GetText()), ("%d/%d chat windows"):format(reserved + used, total), "in the footer")
+    eq(reserved, 3, "three are always taken")
+    SimMoveTo(window.pips[1]:GetLeft() * window:GetEffectiveScale() + 1, window.pips[1]:GetBottom() * window:GetEffectiveScale() + 1)
+    settle()
+    local tip = find(window, function(f) return f.title and f.text and f:GetFrameStrata() == "TOOLTIP" end, "tooltip").text:GetText()
+    for _, name in ipairs({ "main tab", "Combat Log", "voice" }) do
+        check(tip:find(name, 1, true), "the tooltip names it: " .. name, tip)
+    end
 end)
 
 section("behavior", function()

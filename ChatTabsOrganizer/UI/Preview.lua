@@ -283,6 +283,9 @@ function UI.BuildPreview(parent)
             local _, size, cr, cg, cb, ca = GetChatWindowInfo(1)
             r, g, b, a = cr or 0, cg or 0, cb or 0, ca or 0.25
             fontFile = ChatFrame1 and ChatFrame1:GetFont() or "Fonts\\ARIALN.TTF"
+            if size == 0 then
+                size = CHAT_FRAME_DEFAULT_FONT_SIZE -- never changed
+            end
             fontSize = size or 14
         end
         chatBackground:SetVertexColor(r, g, b, a)
