@@ -384,6 +384,43 @@ section("renaming the Default profile", function()
     eq(ns:GetProfileName(), fallback, "every other character too")
 end)
 
+section("settings from 0.3.7, where the Default profile was renamed", function()
+    -- What 0.3.7 left behind: nothing says which profile was the Default one, and it used the first it found.
+    local function upgrade(names)
+        wipeSettings()
+        newCharacter("Aa")
+        newCharacter("Bb")
+        login("Aa")
+        logout()
+        local db = ChatTabsOrganizerDB
+        local profile = db.profiles.Default
+        db.profiles, db.chars, db.defaultProfile = {}, {}, nil
+        for _, name in ipairs(names) do db.profiles[name] = copy(profile) end
+        characters.Aa.db.channels, characters.Aa.db.mainName = nil, nil
+        return next(db.profiles)
+    end
+    for _, names in ipairs({ { "Mine" }, { "Mine", "Raiding", "Zoo" }, { "Zoo", "Mine" } }) do
+        local old = upgrade(names)
+        login("Bb")
+        eq(ns:GetProfileName(), old, "a character that never picked one stays on the profile it had")
+        login("Aa")
+        for _, name in ipairs({ "Alts", "Beta" }) do
+            ns:NewProfile(name, ns:GetProfileName())
+            ns:UseProfile(name)
+        end
+        login("Bb")
+        eq(ns:GetProfileName(), old, "also after another character made new ones")
+        login("Aa")
+        eq(ns:GetProfileName(), "Beta", "which stays on its own")
+        ns:RenameProfile(old, "Main")
+        login("Bb")
+        eq(ns:GetProfileName(), "Main", "and it follows a new name")
+    end
+    upgrade({ "Default", "Mine" })
+    login("Bb")
+    eq(ns:GetProfileName(), "Default", "with a Default profile that one is used, as before")
+end)
+
 section("the main tab's name with another profile", function()
     wipeSettings()
     newCharacter("Aa")

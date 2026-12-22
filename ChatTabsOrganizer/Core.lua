@@ -446,6 +446,11 @@ local function EnsureStructure()
         db.profiles = { Default = DefaultProfile() }
         db.profiles.Default.tabs.main.adopt = true
     end
+    -- Up to 0.3.7 nothing said what "Default" was renamed to. Those versions then used the first
+    -- profile they found, so the characters that never picked one are on that one now.
+    if not db.profiles[db.defaultProfile] then
+        db.defaultProfile = db.profiles.Default and "Default" or next(db.profiles)
+    end
     if type(db.chars) ~= "table" then
         db.chars = {}
     end
