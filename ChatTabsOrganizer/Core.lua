@@ -784,6 +784,9 @@ local function IsOwnedByOtherTab(frame, key)
 end
 
 local function CloseOwnedFrame(key)
+    if InCombatLockdown and InCombatLockdown() then
+        return 0 -- still owned, so the update after combat closes it
+    end
     local frame = GetOwnedFrame(key)
     charDB.owned[key] = nil
     if frame and CloseChatFrame(frame) then
@@ -1345,6 +1348,15 @@ function addon:Apply(verbose, light, reorder)
     end
     local profile = P()
 
+    -- The main window is protected in combat, and every change to the dock shows or hides it.
+    if InCombatLockdown and InCombatLockdown() then
+        QueueAfterCombat(verbose, light, reorder)
+        if self.OnApplied then
+            self:OnApplied(nil, true)
+        end
+        return nil
+    end
+
     if not profile.active then
         SyncCombatLog(profile)
         if verbose then
@@ -1352,14 +1364,6 @@ function addon:Apply(verbose, light, reorder)
         end
         if self.OnApplied then
             self:OnApplied(nil)
-        end
-        return nil
-    end
-
-    if InCombatLockdown and InCombatLockdown() then
-        QueueAfterCombat(verbose, light, reorder)
-        if self.OnApplied then
-            self:OnApplied(nil, true)
         end
         return nil
     end

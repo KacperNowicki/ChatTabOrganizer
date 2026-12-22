@@ -275,3 +275,39 @@ section("a community the player adds to a window in the game", function()
     check(guild.events.CHAT_MSG_COMMUNITIES_CHANNEL, "and its messages arrive")
     check(not ChatFrame1:ContainsChannel("Community:7:1"), "only there")
 end)
+
+section("changes during a fight", function()
+    wipeSettings()
+    newCharacter("Aa")
+    login("Aa")
+    local key = ns:CreateCustomTab(nil, ns.TAB_TEMPLATES[1])
+    ns:Apply(false)
+    local name = ns:GetTabName(key)
+    check(windowNamed(name), "a tab of the player's own is open")
+    ns:GetProfile().hideCombatLog = true
+    ns:Apply(false)
+    COMBAT = true
+    local before = DOCK_CHANGES
+    ns:DeleteTab(key)
+    ns:Apply(false)
+    eq(DOCK_CHANGES, before, "deleting it leaves the dock alone")
+    ns:GetProfile().active = false
+    ns:Apply(true)
+    eq(DOCK_CHANGES, before, "turning the addon off too")
+    ns:GetProfile().active = true
+    ns:Apply(true)
+    ns:CreateCustomTab(nil, ns.TAB_TEMPLATES[2])
+    ns:RestoreDefaultTabs()
+    ns:Apply(false, false, true)
+    eq(DOCK_CHANGES, before, "and restoring the default tabs")
+    COMBAT = false
+    Fire("PLAYER_REGEN_ENABLED")
+    check(not windowNamed(name), "the window closes after the fight")
+    COMBAT = true
+    ns:GetProfile().active = false
+    ns:Apply(false)
+    check(not ns.IsCombatLogShown(), "the Combat Log waits as well")
+    COMBAT = false
+    Fire("PLAYER_REGEN_ENABLED")
+    check(ns.IsCombatLogShown(), "and is back after the fight")
+end)
