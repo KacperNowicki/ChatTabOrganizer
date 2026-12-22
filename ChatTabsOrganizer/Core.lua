@@ -1073,7 +1073,8 @@ local function SyncFrame(frame, tab, joinedList, communityList, knownChannels)
             wantChannels[Lower(joined.name)] = joined.name
         end
     end
-    if next(wantChannels) then
+    -- Also while they are not joined yet: the game joins them a few seconds after the login.
+    if #tab.channels > 0 then
         wantGroups.CHANNEL = true
     end
     if tab.communities then
